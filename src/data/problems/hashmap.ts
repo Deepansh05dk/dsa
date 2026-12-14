@@ -27,6 +27,11 @@ export const hashmapProblems: LeetCodeProblem[] = [
       '1 <= ransomNote.length, magazine.length <= 10^5',
       'ransomNote and magazine consist of lowercase English letters.'
     ],
+    pitfalls: [
+      'Checking only character membership with a set fails when ransomNote needs more copies of a letter than magazine contains.',
+      'Forgetting to decrement the frequency count after matching allows reusing the same magazine character multiple times.',
+      'Skipping the early len(ransom_note) > len(magazine) check misses a quick O(1) rejection.'
+    ],
     bruteForce: {
       name: 'Linear Scan and Splice',
       code: `function canConstructBrute(ransomNote: string, magazine: string): boolean {
@@ -38,6 +43,14 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def can_construct_brute(ransom_note: str, magazine: str) -> bool:
+    mag = magazine
+    for ch in ransom_note:
+        idx = mag.find(ch)
+        if idx == -1:
+            return False
+        mag = mag[:idx] + mag[idx + 1:]
+    return True`,
       complexity: {
         time: 'O(R * M)',
         space: 'O(M)'
@@ -64,6 +77,22 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def can_construct(ransom_note: str, magazine: str) -> bool:
+    if len(ransom_note) > len(magazine):
+        return False
+    counts = [0] * 26
+    a_code = ord('a')
+
+    for ch in magazine:
+        counts[ord(ch) - a_code] += 1
+
+    for ch in ransom_note:
+        idx = ord(ch) - a_code
+        counts[idx] -= 1
+        if counts[idx] < 0:
+            return False
+
+    return True`,
       complexity: {
         time: 'O(M + R)',
         space: 'O(1)'
@@ -101,6 +130,10 @@ export const hashmapProblems: LeetCodeProblem[] = [
       't.length == s.length',
       's and t consist of any valid ascii character.'
     ],
+    pitfalls: [
+      'Checking only a one-way mapping (s -> t) allows two distinct characters in s to map to the same character in t (e.g., "ab" and "aa").',
+      'Using a fixed 26-letter lowercase array fails because inputs can contain any valid ASCII character.'
+    ],
     bruteForce: {
       name: 'Nested Pairwise Mapping Verification',
       code: `function isIsomorphicBrute(s: string, t: string): boolean {
@@ -113,6 +146,12 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def is_isomorphic_brute(s: str, t: str) -> bool:
+    for i in range(len(s)):
+        for j in range(i + 1, len(s)):
+            if (s[i] == s[j] and t[i] != t[j]) or (s[i] != s[j] and t[i] == t[j]):
+                return False
+    return True`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(1)'
@@ -139,6 +178,17 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def is_isomorphic(s: str, t: str) -> bool:
+    map_st: dict[str, str] = {}
+    map_ts: dict[str, str] = {}
+
+    for c1, c2 in zip(s, t):
+        if (c1 in map_st and map_st[c1] != c2) or (c2 in map_ts and map_ts[c2] != c1):
+            return False
+        map_st[c1] = c2
+        map_ts[c2] = c1
+
+    return True`,
       complexity: {
         time: 'O(N)',
         space: 'O(1) bounded ASCII'
@@ -179,6 +229,11 @@ export const hashmapProblems: LeetCodeProblem[] = [
       's does not contain any leading or trailing spaces.',
       'All the words in s are separated by a single space.'
     ],
+    pitfalls: [
+      'Forgetting to verify len(pattern) == len(words) before iterating misses mismatched lengths like "abba" vs "dog cat cat".',
+      'Enforcing only char -> word without word -> char breaks bijection when two different pattern letters map to the same word.',
+      'Using plain objects instead of a Map/dict in JS can collide with prototype keys like "constructor".'
+    ],
     bruteForce: {
       name: 'Pairwise Cross Validation',
       code: `function wordPatternBrute(pattern: string, s: string): boolean {
@@ -194,6 +249,17 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def word_pattern_brute(pattern: str, s: str) -> bool:
+    words = s.split(' ')
+    if len(pattern) != len(words):
+        return False
+    for i in range(len(pattern)):
+        for j in range(i + 1, len(pattern)):
+            if (pattern[i] == pattern[j] and words[i] != words[j]) or (
+                pattern[i] != pattern[j] and words[i] == words[j]
+            ):
+                return False
+    return True`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -221,6 +287,23 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def word_pattern(pattern: str, s: str) -> bool:
+    words = s.split(' ')
+    if len(pattern) != len(words):
+        return False
+
+    char_to_word: dict[str, str] = {}
+    word_to_char: dict[str, str] = {}
+
+    for ch, word in zip(pattern, words):
+        if ch in char_to_word and char_to_word[ch] != word:
+            return False
+        if word in word_to_char and word_to_char[word] != ch:
+            return False
+        char_to_word[ch] = word
+        word_to_char[word] = ch
+
+    return True`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -253,12 +336,20 @@ export const hashmapProblems: LeetCodeProblem[] = [
       '1 <= s.length, t.length <= 5 * 10^4',
       's and t consist of lowercase English letters.'
     ],
+    pitfalls: [
+      'Skipping the early len(s) != len(t) check can raise an IndexError during paired indexing or miss extra trailing characters.',
+      'Comparing sets of characters instead of frequency counts fails on repeated characters like "aacc" vs "ccac".'
+    ],
     bruteForce: {
       name: 'Sort and Compare',
       code: `function isAnagramBrute(s: string, t: string): boolean {
   if (s.length !== t.length) return false;
   return s.split('').sort().join('') === t.split('').sort().join('');
 }`,
+      pythonCode: `def is_anagram_brute(s: str, t: str) -> bool:
+    if len(s) != len(t):
+        return False
+    return sorted(s) == sorted(t)`,
       complexity: {
         time: 'O(N log N)',
         space: 'O(N)'
@@ -282,6 +373,17 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def is_anagram(s: str, t: str) -> bool:
+    if len(s) != len(t):
+        return False
+    count = [0] * 26
+    a_code = ord('a')
+
+    for c1, c2 in zip(s, t):
+        count[ord(c1) - a_code] += 1
+        count[ord(c2) - a_code] -= 1
+
+    return all(c == 0 for c in count)`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -319,6 +421,11 @@ export const hashmapProblems: LeetCodeProblem[] = [
       '0 <= strs[i].length <= 100',
       'strs[i] consists of lowercase English letters.'
     ],
+    pitfalls: [
+      'Using a mutable list as a Python dict key raises TypeError; canonical keys must be immutable strings or tuples.',
+      'Using character sum or XOR as the grouping key produces false collisions for non-anagrams like "ac" and "bb".',
+      'Forgetting to handle empty strings [""] cleanly when grouping.'
+    ],
     bruteForce: {
       name: 'Pairwise Anagram Matching',
       code: `function groupAnagramsBrute(strs: string[]): string[][] {
@@ -340,6 +447,24 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return result;
 }`,
+      pythonCode: `def group_anagrams_brute(strs: list[str]) -> list[list[str]]:
+    def is_ana(a: str, b: str) -> bool:
+        return sorted(a) == sorted(b)
+
+    visited = [False] * len(strs)
+    result = []
+
+    for i in range(len(strs)):
+        if visited[i]:
+            continue
+        group = [strs[i]]
+        visited[i] = True
+        for j in range(i + 1, len(strs)):
+            if not visited[j] and is_ana(strs[i], strs[j]):
+                group.append(strs[j])
+                visited[j] = True
+        result.append(group)
+    return result`,
       complexity: {
         time: 'O(N^2 * K log K)',
         space: 'O(N)'
@@ -361,6 +486,16 @@ export const hashmapProblems: LeetCodeProblem[] = [
 
   return Array.from(map.values());
 }`,
+      pythonCode: `def group_anagrams(strs: list[str]) -> list[list[str]]:
+    groups: dict[str, list[str]] = {}
+
+    for s in strs:
+        key = ''.join(sorted(s))
+        if key not in groups:
+            groups[key] = []
+        groups[key].append(s)
+
+    return list(groups.values())`,
       complexity: {
         time: 'O(N * K log K)',
         space: 'O(N * K)'
@@ -400,6 +535,11 @@ export const hashmapProblems: LeetCodeProblem[] = [
       '-10^9 <= target <= 10^9',
       'Only one valid answer exists.'
     ],
+    pitfalls: [
+      'Pre-populating the entire map before checking causes target = 6 with nums = [3, 2, 4] to match index 0 with itself ([0, 0]).',
+      'Returning element values instead of indices ([nums[i], complement] vs [seen[complement], i]).',
+      'Sorting the array in place destroys original indices unless index pairs are preserved.'
+    ],
     bruteForce: {
       name: 'Exhaustive Pair Scan',
       code: `function twoSumBruteForce(nums: number[], target: number): number[] {
@@ -412,6 +552,12 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return [];
 }`,
+      pythonCode: `def two_sum_brute(nums: list[int], target: int) -> list[int]:
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return [i, j]
+    return []`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(1)'
@@ -431,6 +577,14 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return [];
 }`,
+      pythonCode: `def two_sum(nums: list[int], target: int) -> list[int]:
+    seen: dict[int, int] = {}
+    for i, num in enumerate(nums):
+        complement = target - num
+        if complement in seen:
+            return [seen[complement], i]
+        seen[num] = i
+    return []`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -463,6 +617,11 @@ export const hashmapProblems: LeetCodeProblem[] = [
     constraints: [
       '1 <= n <= 2^31 - 1'
     ],
+    pitfalls: [
+      'Using float division (/ 10) instead of integer floor division (// 10) produces floats and prevents termination.',
+      'Initializing both slow and fast to n and looping while slow != fast skips the loop on the first check.',
+      'Returning True whenever the cycle loop exits without checking fast == 1 misclassifies unhappy cycles.'
+    ],
     bruteForce: {
       name: 'Arbitrary Iteration Limit Guard',
       code: `function isHappyBrute(n: number): boolean {
@@ -482,6 +641,21 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return false;
 }`,
+      pythonCode: `def is_happy_brute(n: int) -> bool:
+    def get_next(num: int) -> int:
+        total = 0
+        while num > 0:
+            d = num % 10
+            total += d * d
+            num //= 10
+        return total
+
+    curr = n
+    for _ in range(1000):
+        if curr == 1:
+            return True
+        curr = get_next(curr)
+    return False`,
       complexity: {
         time: 'O(K * log N)',
         space: 'O(1)'
@@ -509,6 +683,21 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return fast === 1;
 }`,
+      pythonCode: `def is_happy(n: int) -> bool:
+    def get_next(num: int) -> int:
+        total = 0
+        while num > 0:
+            digit = num % 10
+            total += digit * digit
+            num //= 10
+        return total
+
+    slow = n
+    fast = get_next(n)
+    while fast != 1 and slow != fast:
+        slow = get_next(slow)
+        fast = get_next(get_next(fast))
+    return fast == 1`,
       complexity: {
         time: 'O(log N)',
         space: 'O(1)'
@@ -546,6 +735,10 @@ export const hashmapProblems: LeetCodeProblem[] = [
       '-10^9 <= nums[i] <= 10^9',
       '0 <= k <= 10^5'
     ],
+    pitfalls: [
+      'Evicting when len(window_set) >= k instead of > k shrinks the window one element too small and misses pairs exactly k apart.',
+      'Forgetting the k == 0 edge case: no two distinct indices can satisfy abs(i - j) <= 0, so window_set must evict immediately.'
+    ],
     bruteForce: {
       name: 'Nested Window Scan',
       code: `function containsNearbyDuplicateBrute(nums: number[], k: number): boolean {
@@ -556,6 +749,12 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return false;
 }`,
+      pythonCode: `def contains_nearby_duplicate_brute(nums: list[int], k: int) -> bool:
+    for i in range(len(nums)):
+        for j in range(i + 1, min(len(nums), i + k + 1)):
+            if nums[i] == nums[j]:
+                return True
+    return False`,
       complexity: {
         time: 'O(N * k)',
         space: 'O(1)'
@@ -579,6 +778,18 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return false;
 }`,
+      pythonCode: `def contains_nearby_duplicate(nums: list[int], k: int) -> bool:
+    window_set: set[int] = set()
+
+    for i, num in enumerate(nums):
+        if num in window_set:
+            return True
+        window_set.add(num)
+
+        if len(window_set) > k:
+            window_set.remove(nums[i - k])
+
+    return False`,
       complexity: {
         time: 'O(N)',
         space: 'O(min(N, k))'
@@ -612,6 +823,11 @@ export const hashmapProblems: LeetCodeProblem[] = [
       '0 <= nums.length <= 10^5',
       '-10^9 <= nums[i] <= 10^9'
     ],
+    pitfalls: [
+      'Iterating over the original nums list instead of the deduplicated num_set causes O(N^2) work when there are many duplicate values.',
+      'Omitting the `if num - 1 not in num_set` check triggers redundant inner while-loops from mid-sequence elements, degrading runtime to O(N^2).',
+      'In the sort-based approach, forgetting to skip duplicate adjacent elements resets the streak length prematurely.'
+    ],
     bruteForce: {
       name: 'Sort and Adjacent Check',
       code: `function longestConsecutiveBrute(nums: number[]): number {
@@ -631,6 +847,22 @@ export const hashmapProblems: LeetCodeProblem[] = [
   }
   return longest;
 }`,
+      pythonCode: `def longest_consecutive_brute(nums: list[int]) -> int:
+    if not nums:
+        return 0
+    nums.sort()
+    longest = 1
+    current = 1
+
+    for i in range(1, len(nums)):
+        if nums[i] == nums[i - 1]:
+            continue
+        if nums[i] == nums[i - 1] + 1:
+            current += 1
+            longest = max(longest, current)
+        else:
+            current = 1
+    return longest`,
       complexity: {
         time: 'O(N log N)',
         space: 'O(1) or O(N)'
@@ -660,6 +892,23 @@ export const hashmapProblems: LeetCodeProblem[] = [
 
   return longestStreak;
 }`,
+      pythonCode: `def longest_consecutive(nums: list[int]) -> int:
+    num_set = set(nums)
+    longest_streak = 0
+
+    for num in num_set:
+        # Only attempt sequence expansion if num is the start of a streak
+        if num - 1 not in num_set:
+            current_num = num
+            current_streak = 1
+
+            while current_num + 1 in num_set:
+                current_num += 1
+                current_streak += 1
+
+            longest_streak = max(longest_streak, current_streak)
+
+    return longest_streak`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'

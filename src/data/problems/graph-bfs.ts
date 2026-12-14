@@ -26,6 +26,11 @@ export const graphBfsProblems: LeetCodeProblem[] = [
       'board[i][j] is either -1 or in the range [1, n^2].',
       'The squares labeled 1 and n^2 do not have any ladders or snakes.'
     ],
+    pitfalls: [
+      'Miscomputing Boustrophedon (zig-zag) column coordinates on odd vs even rows from the bottom using 1-based instead of 0-based square - 1.',
+      'Chaining multiple snakes or ladders in a single turn instead of following at most one transition per dice roll.',
+      'Marking the pre-jump square visited instead of the post-jump destination, or marking visited on pop instead of push.'
+    ],
     bruteForce: {
       name: 'Recursive DFS with Path Pruning',
       code: `function snakesAndLaddersBrute(board: number[][]): number {
@@ -54,6 +59,37 @@ export const graphBfsProblems: LeetCodeProblem[] = [
   dfs(1, 0);
   return minMoves === Infinity ? -1 : minMoves;
 }`,
+      pythonCode: `def snakes_and_ladders_brute(board: list[list[int]]) -> int:
+    n = len(board)
+    target = n * n
+    min_moves = float('inf')
+    visited = set()
+
+    def dfs(curr: int, moves: int) -> None:
+        nonlocal min_moves
+        if moves >= min_moves:
+            return
+        if curr == target:
+            min_moves = min(min_moves, moves)
+            return
+        visited.add(curr)
+
+        for dice in range(1, 7):
+            nxt = curr + dice
+            if nxt > target:
+                break
+            r = (nxt - 1) // n
+            row = n - 1 - r
+            col = (nxt - 1) % n if r % 2 == 0 else n - 1 - ((nxt - 1) % n)
+            if board[row][col] != -1:
+                nxt = board[row][col]
+            if nxt not in visited:
+                dfs(nxt, moves + 1)
+
+        visited.remove(curr)
+
+    dfs(1, 0)
+    return -1 if min_moves == float('inf') else int(min_moves)`,
       complexity: {
         time: 'O(6^(N^2))',
         space: 'O(N^2)'
@@ -99,6 +135,39 @@ export const graphBfsProblems: LeetCodeProblem[] = [
 
   return -1;
 }`,
+      pythonCode: `from collections import deque
+
+def snakes_and_ladders(board: list[list[int]]) -> int:
+    n = len(board)
+    target = n * n
+
+    def get_coords(square: int) -> tuple[int, int]:
+        row_from_bottom = (square - 1) // n
+        r = n - 1 - row_from_bottom
+        rem = (square - 1) % n
+        c = rem if row_from_bottom % 2 == 0 else n - 1 - rem
+        return r, c
+
+    queue = deque([(1, 0)])
+    visited = {1}
+
+    while queue:
+        curr, moves = queue.popleft()
+        if curr == target:
+            return moves
+
+        for dice in range(1, 7):
+            nxt = curr + dice
+            if nxt > target:
+                break
+            r, c = get_coords(nxt)
+            if board[r][c] != -1:
+                nxt = board[r][c]
+            if nxt not in visited:
+                visited.add(nxt)
+                queue.append((nxt, moves + 1))
+
+    return -1`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N^2)'
@@ -134,6 +203,10 @@ export const graphBfsProblems: LeetCodeProblem[] = [
       'bank[i].length == 8',
       'startGene, endGene, and bank[i] consist of only [\'A\', \'C\', \'G\', \'T\'].'
     ],
+    pitfalls: [
+      'Not checking endGene in bank_set upfront can fail when endGene is 1 edit away from startGene but missing from the bank.',
+      'Forgetting to add mutated strings to visited when enqueuing causes duplicate queue pushes and redundant work.'
+    ],
     bruteForce: {
       name: 'Recursive DFS Path Traversal',
       code: `function minMutationBrute(startGene: string, endGene: string, bank: string[]): number {
@@ -157,6 +230,28 @@ export const graphBfsProblems: LeetCodeProblem[] = [
   dfs(startGene, 0);
   return minMut === Infinity ? -1 : minMut;
 }`,
+      pythonCode: `def min_mutation_brute(start_gene: str, end_gene: str, bank: list[str]) -> int:
+    bank_set = set(bank)
+    if end_gene not in bank_set:
+        return -1
+    visited = set()
+    min_mut = float('inf')
+
+    def dfs(curr: str, count: int) -> None:
+        nonlocal min_mut
+        if curr == end_gene:
+            min_mut = min(min_mut, count)
+            return
+        visited.add(curr)
+        for b in bank_set:
+            if b not in visited:
+                diff = sum(1 for a, c in zip(curr, b) if a != c)
+                if diff == 1:
+                    dfs(b, count + 1)
+        visited.remove(curr)
+
+    dfs(start_gene, 0)
+    return -1 if min_mut == float('inf') else int(min_mut)`,
       complexity: {
         time: 'O(B!)',
         space: 'O(B)'
@@ -192,6 +287,32 @@ export const graphBfsProblems: LeetCodeProblem[] = [
 
   return -1;
 }`,
+      pythonCode: `from collections import deque
+
+def min_mutation(start_gene: str, end_gene: str, bank: list[str]) -> int:
+    bank_set = set(bank)
+    if end_gene not in bank_set:
+        return -1
+
+    genes = ('A', 'C', 'G', 'T')
+    queue = deque([(start_gene, 0)])
+    visited = {start_gene}
+
+    while queue:
+        current, steps = queue.popleft()
+        if current == end_gene:
+            return steps
+
+        for i in range(8):
+            for ch in genes:
+                if ch == current[i]:
+                    continue
+                mutated = current[:i] + ch + current[i + 1:]
+                if mutated in bank_set and mutated not in visited:
+                    visited.add(mutated)
+                    queue.append((mutated, steps + 1))
+
+    return -1`,
       complexity: {
         time: 'O(B * L * 4) = O(B)',
         space: 'O(B)'
@@ -231,6 +352,11 @@ export const graphBfsProblems: LeetCodeProblem[] = [
       'beginWord != endWord',
       'All the words in wordList are unique.'
     ],
+    pitfalls: [
+      'Returning edge transitions instead of total words in the sequence causes an off-by-one error (beginWord starts at level 1).',
+      'Scanning all N words in wordList per BFS step instead of trying 26 * L character substitutions degrades runtime to O(N^2 * L).',
+      'Forgetting to remove matched neighbors from word_set immediately upon enqueuing causes duplicate visits and TLE.'
+    ],
     bruteForce: {
       name: 'Adjacency Matrix Graph Build & DFS',
       code: `function ladderLengthBrute(beginWord: string, endWord: string, wordList: string[]): number {
@@ -257,6 +383,28 @@ export const graphBfsProblems: LeetCodeProblem[] = [
   dfs(beginWord, 1);
   return minLen === Infinity ? 0 : minLen;
 }`,
+      pythonCode: `def ladder_length_brute(begin_word: str, end_word: str, word_list: list[str]) -> int:
+    def is_neighbor(a: str, b: str) -> bool:
+        return sum(1 for x, y in zip(a, b) if x != y) == 1
+
+    visited = set()
+    min_len = float('inf')
+
+    def dfs(curr: str, length: int) -> None:
+        nonlocal min_len
+        if length >= min_len:
+            return
+        if curr == end_word:
+            min_len = min(min_len, length)
+            return
+        visited.add(curr)
+        for w in word_list:
+            if w not in visited and is_neighbor(curr, w):
+                dfs(w, length + 1)
+        visited.remove(curr)
+
+    dfs(begin_word, 1)
+    return 0 if min_len == float('inf') else int(min_len)`,
       complexity: {
         time: 'O(N^2 * L + N!)',
         space: 'O(N)'
@@ -292,6 +440,31 @@ export const graphBfsProblems: LeetCodeProblem[] = [
 
   return 0;
 }`,
+      pythonCode: `from collections import deque
+
+def ladder_length(begin_word: str, end_word: str, word_list: list[str]) -> int:
+    word_set = set(word_list)
+    if end_word not in word_set:
+        return 0
+
+    queue = deque([(begin_word, 1)])
+    alphabet = 'abcdefghijklmnopqrstuvwxyz'
+
+    while queue:
+        word, level = queue.popleft()
+        if word == end_word:
+            return level
+
+        for i in range(len(word)):
+            for ch in alphabet:
+                if ch == word[i]:
+                    continue
+                neighbor = word[:i] + ch + word[i + 1:]
+                if neighbor in word_set:
+                    word_set.remove(neighbor)
+                    queue.append((neighbor, level + 1))
+
+    return 0`,
       complexity: {
         time: 'O(N * L * 26)',
         space: 'O(N * L)'

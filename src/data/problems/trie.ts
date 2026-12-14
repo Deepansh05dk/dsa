@@ -21,6 +21,10 @@ export const trieProblems: LeetCodeProblem[] = [
       'word and prefix consist only of lowercase English letters.',
       'At most 3 * 10^4 calls in total will be made to insert, search, and startsWith.'
     ],
+    pitfalls: [
+      'Returning True in search() without checking node.is_end falsely matches stored prefixes like "app" after inserting "apple".',
+      'Overwriting or sharing TrieNode mutable dicts via class-level defaults corrupts all nodes simultaneously.'
+    ],
     bruteForce: {
       name: 'Set Storage and Linear Prefix Scan',
       code: `class TrieBrute {
@@ -34,6 +38,18 @@ export const trieProblems: LeetCodeProblem[] = [
     return false;
   }
 }`,
+      pythonCode: `class TrieBrute:
+    def __init__(self) -> None:
+        self.words: set[str] = set()
+
+    def insert(self, word: str) -> None:
+        self.words.add(word)
+
+    def search(self, word: str) -> bool:
+        return word in self.words
+
+    def startsWith(self, prefix: str) -> bool:
+        return any(w.startswith(prefix) for w in self.words)`,
       complexity: {
         time: 'insert: O(1), search: O(1), startsWith: O(N * L)',
         space: 'O(N * L)'
@@ -83,6 +99,39 @@ class Trie {
     return true;
   }
 }`,
+      pythonCode: `class TrieNode:
+    def __init__(self) -> None:
+        self.children: dict[str, 'TrieNode'] = {}
+        self.is_end: bool = False
+
+
+class Trie:
+    def __init__(self) -> None:
+        self.root = TrieNode()
+
+    def insert(self, word: str) -> None:
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        node.is_end = True
+
+    def search(self, word: str) -> bool:
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                return False
+            node = node.children[ch]
+        return node.is_end
+
+    def startsWith(self, prefix: str) -> bool:
+        node = self.root
+        for ch in prefix:
+            if ch not in node.children:
+                return False
+            node = node.children[ch]
+        return True`,
       complexity: {
         time: 'O(L) for all operations',
         space: 'O(N * L)'
@@ -115,6 +164,11 @@ class Trie {
       'There will be at most 2 dots in word for search queries.',
       'At most 10^4 calls will be made to addWord and search.'
     ],
+    pitfalls: [
+      'Returning False as soon as the first wildcard child fails instead of trying all remaining children causes false negatives.',
+      'Forgetting to check node.is_end at index == len(word) mistakenly accepts prefixes as complete words.',
+      'Using unanchored regex search in brute force matches substrings instead of exact-length words.'
+    ],
     bruteForce: {
       name: 'List of Words Regex Matching',
       code: `class WordDictionaryBrute {
@@ -125,6 +179,18 @@ class Trie {
     return this.words.some(w => re.test(w));
   }
 }`,
+      pythonCode: `import re
+
+class WordDictionaryBrute:
+    def __init__(self) -> None:
+        self.words: list[str] = []
+
+    def addWord(self, word: str) -> None:
+        self.words.append(word)
+
+    def search(self, word: str) -> bool:
+        pattern = re.compile(word)
+        return any(pattern.fullmatch(w) is not None for w in self.words)`,
       complexity: {
         time: 'addWord: O(1), search: O(N * L)',
         space: 'O(N * L)'
@@ -171,6 +237,37 @@ class WordDictionary {
     return dfs(this.root, 0);
   }
 }`,
+      pythonCode: `class DictNode:
+    def __init__(self) -> None:
+        self.children: dict[str, 'DictNode'] = {}
+        self.is_end: bool = False
+
+
+class WordDictionary:
+    def __init__(self) -> None:
+        self.root = DictNode()
+
+    def addWord(self, word: str) -> None:
+        node = self.root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = DictNode()
+            node = node.children[ch]
+        node.is_end = True
+
+    def search(self, word: str) -> bool:
+        def dfs(node: DictNode, index: int) -> bool:
+            if index == len(word):
+                return node.is_end
+
+            ch = word[index]
+            if ch == '.':
+                return any(dfs(child, index + 1) for child in node.children.values())
+            if ch not in node.children:
+                return False
+            return dfs(node.children[ch], index + 1)
+
+        return dfs(self.root, 0)`,
       complexity: {
         time: 'O(L) for normal characters, O(26^D) for D wildcards',
         space: 'O(total characters)'
@@ -209,6 +306,11 @@ class WordDictionary {
       'words[i] consists of lowercase English letters.',
       'All the strings of words are unique.'
     ],
+    pitfalls: [
+      'Failing to clear curr_node.word = None after matching emits duplicate words when multiple board paths spell the same word.',
+      'Forgetting to restore board[r][c] = ch after DFS backtracking leaves cells permanently marked as "#".',
+      'Skipping leaf-node pruning from the Trie can cause TLE when many long dictionary words share prefixes.'
+    ],
     bruteForce: {
       name: 'Repeated Word Search DFS for Every Word',
       code: `function findWordsBrute(board: string[][], words: string[]): string[] {
@@ -232,6 +334,33 @@ class WordDictionary {
   }
   return words.filter(w => exist(w));
 }`,
+      pythonCode: `def find_words_brute(board: list[list[str]], words: list[str]) -> list[str]:
+    m, n = len(board), len(board[0])
+
+    def exist(word: str) -> bool:
+        def dfs(r: int, c: int, k: int) -> bool:
+            if k == len(word):
+                return True
+            if r < 0 or r >= m or c < 0 or c >= n or board[r][c] != word[k]:
+                return False
+            tmp = board[r][c]
+            board[r][c] = '#'
+            found = (
+                dfs(r + 1, c, k + 1)
+                or dfs(r - 1, c, k + 1)
+                or dfs(r, c + 1, k + 1)
+                or dfs(r, c - 1, k + 1)
+            )
+            board[r][c] = tmp
+            return found
+
+        for r in range(m):
+            for c in range(n):
+                if dfs(r, c, 0):
+                    return True
+        return False
+
+    return [w for w in words if exist(w)]`,
       complexity: {
         time: 'O(W * M * N * 4^L)',
         space: 'O(L)'
@@ -301,6 +430,52 @@ function findWords(board: string[][], words: string[]): string[] {
 
   return result;
 }`,
+      pythonCode: `class TrieNodeWS:
+    def __init__(self) -> None:
+        self.children: dict[str, 'TrieNodeWS'] = {}
+        self.word: str | None = None
+
+
+def find_words(board: list[list[str]], words: list[str]) -> list[str]:
+    root = TrieNodeWS()
+    for word in words:
+        node = root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNodeWS()
+            node = node.children[ch]
+        node.word = word
+
+    result = []
+    m, n = len(board), len(board[0])
+
+    def dfs(r: int, c: int, parent: TrieNodeWS) -> None:
+        ch = board[r][c]
+        curr_node = parent.children.get(ch)
+        if not curr_node:
+            return
+
+        if curr_node.word is not None:
+            result.append(curr_node.word)
+            curr_node.word = None  # Prevent duplicates
+
+        board[r][c] = '#'  # Mark visited
+        for dr, dc in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < m and 0 <= nc < n and board[nr][nc] != '#':
+                dfs(nr, nc, curr_node)
+        board[r][c] = ch  # Restore
+
+        # Prune leaf nodes
+        if not curr_node.children:
+            del parent.children[ch]
+
+    for r in range(m):
+        for c in range(n):
+            if board[r][c] in root.children:
+                dfs(r, c, root)
+
+    return result`,
       complexity: {
         time: 'O(M * N * 4 * 3^(L - 1))',
         space: 'O(W * L)'

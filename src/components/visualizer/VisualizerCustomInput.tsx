@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import type { LeetCodeProblem } from '../../types/problem';
 import type { VisualizerStep } from '../../types/visualizer';
-import { getSimulatorConfigForProblem } from '../../utils/simulators/registry';
+import { getSimulatorConfigForProblem, hasExactSimulator } from '../../utils/simulators/registry';
 import { Play, RotateCcw, ChevronDown, ChevronUp, Sparkles, Terminal } from 'lucide-react';
 
 interface VisualizerCustomInputProps {
@@ -46,8 +46,9 @@ export const VisualizerCustomInput: React.FC<VisualizerCustomInputProps> = ({
     return initial;
   });
 
-  const [isExpanded, setIsExpanded] = useState<boolean>(true);
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const [activePresetIndex, setActivePresetIndex] = useState<number | null>(null);
+  const isExactSim = hasExactSimulator(problem.id);
 
   const handleInputChange = (key: string, value: string) => {
     setInputs((prev) => ({ ...prev, [key]: value }));
@@ -111,13 +112,17 @@ export const VisualizerCustomInput: React.FC<VisualizerCustomInputProps> = ({
           </div>
 
           {isCustomActive ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#062817] text-[#34d399] border border-[#059669]/40 animate-pulse">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#062817] text-[#34d399] border border-[#059669]/40">
               <Sparkles className="w-2.5 h-2.5" />
-              <span>Dynamic: {generatedStepCount} real steps</span>
+              <span>Custom Run: {generatedStepCount} steps</span>
             </span>
           ) : (
-            <span className="text-[10px] font-mono text-text-dim">
-              (Default curated trace)
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono text-text-muted">
+              <span>Curated trace</span>
+              <span className="text-text-dim">•</span>
+              <span className={isExactSim ? 'text-accent-emerald' : 'text-text-dim'}>
+                {isExactSim ? 'Exact Custom Sim' : 'Pattern Sim'}
+              </span>
             </span>
           )}
         </div>
@@ -138,10 +143,11 @@ export const VisualizerCustomInput: React.FC<VisualizerCustomInputProps> = ({
           <button
             type="button"
             onClick={() => setIsExpanded((prev) => !prev)}
-            className="p-1 rounded text-text-muted hover:text-white hover:bg-[#1a1a1a] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono text-text-muted hover:text-white hover:bg-[#1a1a1a] border border-transparent hover:border-[#2a2a2a] transition-colors cursor-pointer"
             aria-label={isExpanded ? 'Collapse custom input' : 'Expand custom input'}
           >
-            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            <span>{isExpanded ? 'Hide Inputs' : 'Try Custom Input'}</span>
+            {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>

@@ -23,6 +23,10 @@ export const binarySearchTreeProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [2, 10^4].',
       '0 <= Node.val <= 10^5'
     ],
+    pitfalls: [
+      'Comparing only parent-to-child differences misses closer values between a node and its in-order predecessor deeper in a subtree.',
+      'Initializing prev to 0 instead of None fails when the BST contains node values of 0.'
+    ],
     bruteForce: {
       name: 'All-Pairs Comparison or Array Sort',
       code: `function getMinimumDifferenceBrute(root: any): number {
@@ -41,6 +45,22 @@ export const binarySearchTreeProblems: LeetCodeProblem[] = [
   }
   return minDiff;
 }`,
+      pythonCode: `def get_minimum_difference_brute(root) -> int:
+    vals = []
+
+    def collect(node) -> None:
+        if not node:
+            return
+        vals.append(node.val)
+        collect(node.left)
+        collect(node.right)
+
+    collect(root)
+    vals.sort()
+    min_diff = float('inf')
+    for i in range(1, len(vals)):
+        min_diff = min(min_diff, vals[i] - vals[i - 1])
+    return int(min_diff)`,
       complexity: {
         time: 'O(N log N)',
         space: 'O(N)'
@@ -69,6 +89,22 @@ export const binarySearchTreeProblems: LeetCodeProblem[] = [
   inOrder(root);
   return minDiff;
 }`,
+      pythonCode: `def get_minimum_difference(root) -> int:
+    min_diff = float('inf')
+    prev = None
+
+    def inorder(node) -> None:
+        nonlocal min_diff, prev
+        if not node:
+            return
+        inorder(node.left)
+        if prev is not None:
+            min_diff = min(min_diff, node.val - prev)
+        prev = node.val
+        inorder(node.right)
+
+    inorder(root)
+    return int(min_diff)`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'
@@ -102,6 +138,10 @@ export const binarySearchTreeProblems: LeetCodeProblem[] = [
       '1 <= k <= n <= 10^4',
       '0 <= Node.val <= 10^4'
     ],
+    pitfalls: [
+      'Treating k as 0-indexed instead of 1-indexed causes an off-by-one error when returning vals[k - 1] or checking k == 0.',
+      'Forgetting to advance curr = curr.right after popping from the stack skips the right subtree of visited ancestors.'
+    ],
     bruteForce: {
       name: 'Full Tree In-Order Collection',
       code: `function kthSmallestBrute(root: any, k: number): number {
@@ -115,6 +155,18 @@ export const binarySearchTreeProblems: LeetCodeProblem[] = [
   inorder(root);
   return vals[k - 1];
 }`,
+      pythonCode: `def kth_smallest_brute(root, k: int) -> int:
+    vals = []
+
+    def inorder(node) -> None:
+        if not node:
+            return
+        inorder(node.left)
+        vals.append(node.val)
+        inorder(node.right)
+
+    inorder(root)
+    return vals[k - 1]`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -144,6 +196,23 @@ export const binarySearchTreeProblems: LeetCodeProblem[] = [
 
   return -1;
 }`,
+      pythonCode: `def kth_smallest(root, k: int) -> int:
+    stack = []
+    curr = root
+
+    while curr is not None or stack:
+        while curr is not None:
+            stack.append(curr)
+            curr = curr.left
+
+        curr = stack.pop()
+        k -= 1
+        if k == 0:
+            return curr.val
+
+        curr = curr.right
+
+    return -1`,
       complexity: {
         time: 'O(H + k)',
         space: 'O(H)'
@@ -177,6 +246,11 @@ export const binarySearchTreeProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [1, 10^4].',
       '-2^31 <= Node.val <= 2^31 - 1'
     ],
+    pitfalls: [
+      'Only comparing immediate children (left.val < node.val < right.val) misses violations where a deep descendant breaks an ancestor bound.',
+      'Allowing equality on bounds fails because BST subtrees must be strictly less than or strictly greater than the node key.',
+      'Using -2^31 / 2^31 - 1 as sentinel bounds fails on boundary node values; use float("-inf") and float("inf").'
+    ],
     bruteForce: {
       name: 'Full Subtree Max/Min Recursion',
       code: `function isValidBSTBrute(root: any): boolean {
@@ -193,6 +267,24 @@ export const binarySearchTreeProblems: LeetCodeProblem[] = [
   if (root.right && getMin(root.right) <= root.val) return false;
   return isValidBSTBrute(root.left) && isValidBSTBrute(root.right);
 }`,
+      pythonCode: `def is_valid_bst_brute(root) -> bool:
+    def get_max(node) -> float:
+        if not node:
+            return float('-inf')
+        return max(node.val, get_max(node.left), get_max(node.right))
+
+    def get_min(node) -> float:
+        if not node:
+            return float('inf')
+        return min(node.val, get_min(node.left), get_min(node.right))
+
+    if not root:
+        return True
+    if root.left and get_max(root.left) >= root.val:
+        return False
+    if root.right and get_min(root.right) <= root.val:
+        return False
+    return is_valid_bst_brute(root.left) and is_valid_bst_brute(root.right)`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(H)'
@@ -217,6 +309,15 @@ export const binarySearchTreeProblems: LeetCodeProblem[] = [
 
   return validate(root, -Infinity, Infinity);
 }`,
+      pythonCode: `def is_valid_bst(root) -> bool:
+    def validate(node, low: float, high: float) -> bool:
+        if not node:
+            return True
+        if node.val <= low or node.val >= high:
+            return False
+        return validate(node.left, low, node.val) and validate(node.right, node.val, high)
+
+    return validate(root, float('-inf'), float('inf'))`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'

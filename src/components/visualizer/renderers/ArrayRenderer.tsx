@@ -78,7 +78,11 @@ export const ArrayRenderer: React.FC<ArrayRendererProps> = ({ state }) => {
 
       {/* Array Elements Row with Pointers */}
       <div className="w-full max-w-full overflow-x-auto pb-3 pt-2 visualizer-scroll">
-        <div className="min-w-full w-max flex justify-center items-end gap-2.5 px-6">
+        <div
+          className={`min-w-full w-max flex justify-center items-end ${
+            elements.length >= 8 ? 'gap-1.5 px-2' : 'gap-2.5 px-6'
+          }`}
+        >
           {elements.map((el, idx) => {
             const elPointers = pointersByIndex[idx] || [];
             const isInWindow =
@@ -106,7 +110,11 @@ export const ArrayRenderer: React.FC<ArrayRendererProps> = ({ state }) => {
 
                 {/* Array Box */}
                 <div
-                  className={`w-12 h-14 sm:w-14 sm:h-16 rounded-lg flex flex-col items-center justify-center border font-mono font-bold text-sm sm:text-base ${getStatusClasses(
+                  className={`${
+                    elements.length >= 8
+                      ? 'w-10 h-12 sm:w-11 sm:h-12 text-xs sm:text-sm'
+                      : 'w-12 h-14 sm:w-14 sm:h-16 text-sm sm:text-base'
+                  } rounded-lg flex flex-col items-center justify-center border font-mono font-bold ${getStatusClasses(
                     el.status,
                     isInWindow
                   )}`}

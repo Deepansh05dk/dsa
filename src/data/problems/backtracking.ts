@@ -27,6 +27,10 @@ export const backtrackingProblems: LeetCodeProblem[] = [
       '0 <= digits.length <= 4',
       'digits[i] is a digit in the range [\'2\', \'9\'].'
     ],
+    pitfalls: [
+      'Returning [""] instead of [] when digits is empty.',
+      'Forgetting to pop from the shared path buffer on backtrack, causing characters from previous branches to leak.'
+    ],
     bruteForce: {
       name: 'Iterative Queue Cartesian Product',
       code: `function letterCombinationsBrute(digits: string): string[] {
@@ -46,6 +50,21 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   }
   return queue;
 }`,
+      pythonCode: `def letter_combinations_brute(digits: str) -> list[str]:
+    if not digits:
+        return []
+    digit_map = {
+        '2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',
+        '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz',
+    }
+    queue = ['']
+    for d in digits:
+        next_queue = []
+        for prefix in queue:
+            for ch in digit_map[d]:
+                next_queue.append(prefix + ch)
+        queue = next_queue
+    return queue`,
       complexity: {
         time: 'O(4^N * N)',
         space: 'O(4^N * N)'
@@ -82,6 +101,28 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   backtrack(0);
   return result;
 }`,
+      pythonCode: `def letter_combinations(digits: str) -> list[str]:
+    if not digits:
+        return []
+
+    digit_map = {
+        '2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',
+        '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz',
+    }
+    result: list[str] = []
+    path: list[str] = []
+
+    def backtrack(index: int) -> None:
+        if index == len(digits):
+            result.append(''.join(path))
+            return
+        for ch in digit_map[digits[index]]:
+            path.append(ch)
+            backtrack(index + 1)
+            path.pop()
+
+    backtrack(0)
+    return result`,
       complexity: {
         time: 'O(4^N * N)',
         space: 'O(N) recursion stack'
@@ -115,6 +156,11 @@ export const backtrackingProblems: LeetCodeProblem[] = [
       '1 <= n <= 20',
       '1 <= k <= n'
     ],
+    pitfalls: [
+      'Appending the mutable list reference instead of a shallow copy (current[:]), yielding empty or mutated results.',
+      'Off-by-one in the pruning upper bound: using n - need instead of n - need + 1 drops valid combinations.',
+      'Iterating from 1 on every recursive call instead of start, producing duplicate permutations of the same combination.'
+    ],
     bruteForce: {
       name: 'Full Power Set Generation and Filter',
       code: `function combineBrute(n: number, k: number): number[][] {
@@ -127,6 +173,12 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   }
   return allSubsets.filter(s => s.length === k);
 }`,
+      pythonCode: `def combine_brute(n: int, k: int) -> list[list[int]]:
+    all_subsets: list[list[int]] = [[]]
+    for i in range(1, n + 1):
+        for j in range(len(all_subsets)):
+            all_subsets.append(all_subsets[j] + [i])
+    return [s for s in all_subsets if len(s) == k]`,
       complexity: {
         time: 'O(2^N * N)',
         space: 'O(2^N * N)'
@@ -157,6 +209,23 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   backtrack(1);
   return result;
 }`,
+      pythonCode: `def combine(n: int, k: int) -> list[list[int]]:
+    result: list[list[int]] = []
+    current: list[int] = []
+
+    def backtrack(start: int) -> None:
+        if len(current) == k:
+            result.append(current[:])
+            return
+
+        need = k - len(current)
+        for i in range(start, n - need + 2):
+            current.append(i)
+            backtrack(i + 1)
+            current.pop()
+
+    backtrack(1)
+    return result`,
       complexity: {
         time: 'O(C(n, k) * k)',
         space: 'O(k) recursion stack'
@@ -194,6 +263,10 @@ export const backtrackingProblems: LeetCodeProblem[] = [
       '-10 <= nums[i] <= 10',
       'All the integers of nums are unique.'
     ],
+    pitfalls: [
+      'Forgetting to copy nums (nums[:]) when appending to result, causing all entries to reference the restored array.',
+      'Forgetting to swap back nums[first] and nums[i] after recursion, corrupting subsequent sibling branches.'
+    ],
     bruteForce: {
       name: 'Permutation Filtering via Array Scanning',
       code: `function permuteBrute(nums: number[]): number[][] {
@@ -211,6 +284,21 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   generate([]);
   return res;
 }`,
+      pythonCode: `def permute_brute(nums: list[int]) -> list[list[int]]:
+    res: list[list[int]] = []
+
+    def generate(p: list[int]) -> None:
+        if len(p) == len(nums):
+            res.append(p[:])
+            return
+        for num in nums:
+            if num not in p:
+                p.append(num)
+                generate(p)
+                p.pop()
+
+    generate([])
+    return res`,
       complexity: {
         time: 'O(N * N!)',
         space: 'O(N)'
@@ -240,6 +328,21 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   backtrack(0);
   return result;
 }`,
+      pythonCode: `def permute(nums: list[int]) -> list[list[int]]:
+    result: list[list[int]] = []
+
+    def backtrack(first: int) -> None:
+        if first == len(nums):
+            result.append(nums[:])
+            return
+
+        for i in range(first, len(nums)):
+            nums[first], nums[i] = nums[i], nums[first]
+            backtrack(first + 1)
+            nums[first], nums[i] = nums[i], nums[first]
+
+    backtrack(0)
+    return result`,
       complexity: {
         time: 'O(N * N!)',
         space: 'O(N) call stack'
@@ -279,6 +382,11 @@ export const backtrackingProblems: LeetCodeProblem[] = [
       'All elements of candidates are distinct.',
       '1 <= target <= 40'
     ],
+    pitfalls: [
+      'Passing i + 1 instead of i to backtrack forbids reusing the same candidate multiple times.',
+      'Always starting the loop from 0 instead of start generates duplicate permutations such as [2, 3] and [3, 2].',
+      'Missing the remaining_target < 0 base case causes infinite recursion.'
+    ],
     bruteForce: {
       name: 'Unconstrained Recursion with Hash Set Deduplication',
       code: `function combinationSumBrute(candidates: number[], target: number): number[][] {
@@ -297,6 +405,24 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   search(target, []);
   return res;
 }`,
+      pythonCode: `def combination_sum_brute(candidates: list[int], target: int) -> list[list[int]]:
+    seen: set[tuple[int, ...]] = set()
+    res: list[list[int]] = []
+
+    def search(remain: int, current: list[int]) -> None:
+        if remain == 0:
+            key = tuple(sorted(current))
+            if key not in seen:
+                seen.add(key)
+                res.append(list(key))
+            return
+        if remain < 0:
+            return
+        for c in candidates:
+            search(remain - c, current + [c])
+
+    search(target, [])
+    return res`,
       complexity: {
         time: 'O(N^(target / min))',
         space: 'O(target)'
@@ -329,6 +455,24 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   backtrack(0, target);
   return result;
 }`,
+      pythonCode: `def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
+    result: list[list[int]] = []
+    current: list[int] = []
+
+    def backtrack(start: int, remaining_target: int) -> None:
+        if remaining_target == 0:
+            result.append(current[:])
+            return
+        if remaining_target < 0:
+            return
+
+        for i in range(start, len(candidates)):
+            current.append(candidates[i])
+            backtrack(i, remaining_target - candidates[i])
+            current.pop()
+
+    backtrack(0, target)
+    return result`,
       complexity: {
         time: 'O(2^target)',
         space: 'O(target / minCandidate)'
@@ -361,6 +505,10 @@ export const backtrackingProblems: LeetCodeProblem[] = [
     constraints: [
       '1 <= n <= 9'
     ],
+    pitfalls: [
+      'Confusing the two diagonal keys: main diagonals share (r - c) while anti-diagonals share (r + c).',
+      'Forgetting to remove c, d1, and d2 from their sets after returning from backtrack(r + 1).'
+    ],
     bruteForce: {
       name: 'Full Board Placement Verification',
       code: `function totalNQueensBrute(n: number): number {
@@ -385,6 +533,29 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   place(0, []);
   return count;
 }`,
+      pythonCode: `def total_n_queens_brute(n: int) -> int:
+    count = 0
+
+    def is_safe(queens: list[int], row: int, col: int) -> bool:
+        for r in range(row):
+            c = queens[r]
+            if c == col or abs(c - col) == abs(r - row):
+                return False
+        return True
+
+    def place(r: int, queens: list[int]) -> None:
+        nonlocal count
+        if r == n:
+            count += 1
+            return
+        for c in range(n):
+            if is_safe(queens, r, c):
+                queens.append(c)
+                place(r + 1, queens)
+                queens.pop()
+
+    place(0, [])
+    return count`,
       complexity: {
         time: 'O(N^N)',
         space: 'O(N)'
@@ -428,6 +599,34 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   backtrack(0);
   return count;
 }`,
+      pythonCode: `def total_n_queens(n: int) -> int:
+    count = 0
+    cols: set[int] = set()
+    diag1: set[int] = set()
+    diag2: set[int] = set()
+
+    def backtrack(r: int) -> None:
+        nonlocal count
+        if r == n:
+            count += 1
+            return
+
+        for c in range(n):
+            d1 = r - c
+            d2 = r + c
+            if c in cols or d1 in diag1 or d2 in diag2:
+                continue
+
+            cols.add(c)
+            diag1.add(d1)
+            diag2.add(d2)
+            backtrack(r + 1)
+            cols.remove(c)
+            diag1.remove(d1)
+            diag2.remove(d2)
+
+    backtrack(0)
+    return count`,
       complexity: {
         time: 'O(N!)',
         space: 'O(N)'
@@ -459,6 +658,10 @@ export const backtrackingProblems: LeetCodeProblem[] = [
     constraints: [
       '1 <= n <= 8'
     ],
+    pitfalls: [
+      'Allowing close_count <= n instead of close_count < open_count generates invalid sequences like ")(".',
+      'Checking base case at length == n instead of 2 * n stops generation halfway.'
+    ],
     bruteForce: {
       name: 'Generate All 2^(2N) Sequences and Validate',
       code: `function generateParenthesisBrute(n: number): string[] {
@@ -483,6 +686,27 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   gen('');
   return res;
 }`,
+      pythonCode: `def generate_parenthesis_brute(n: int) -> list[str]:
+    res: list[str] = []
+
+    def is_valid(s: str) -> bool:
+        bal = 0
+        for c in s:
+            bal += 1 if c == '(' else -1
+            if bal < 0:
+                return False
+        return bal == 0
+
+    def gen(curr: str) -> None:
+        if len(curr) == 2 * n:
+            if is_valid(curr):
+                res.append(curr)
+            return
+        gen(curr + '(')
+        gen(curr + ')')
+
+    gen('')
+    return res`,
       complexity: {
         time: 'O(2^(2N) * N)',
         space: 'O(N)'
@@ -511,6 +735,21 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   backtrack('', 0, 0);
   return result;
 }`,
+      pythonCode: `def generate_parenthesis(n: int) -> list[str]:
+    result: list[str] = []
+
+    def backtrack(current_str: str, open_count: int, close_count: int) -> None:
+        if len(current_str) == 2 * n:
+            result.append(current_str)
+            return
+
+        if open_count < n:
+            backtrack(current_str + '(', open_count + 1, close_count)
+        if close_count < open_count:
+            backtrack(current_str + ')', open_count, close_count + 1)
+
+    backtrack('', 0, 0)
+    return result`,
       complexity: {
         time: 'O(4^N / sqrt(N)) (Catalan number C_n)',
         space: 'O(N) recursion stack'
@@ -550,6 +789,10 @@ export const backtrackingProblems: LeetCodeProblem[] = [
       '1 <= word.length <= 15',
       'board and word consists of only lowercase and uppercase English letters.'
     ],
+    pitfalls: [
+      'Forgetting to restore board[r][c] after a failed branch permanently blocks that cell for other starting paths.',
+      'Checking k == len(word) after bounds/character checks can miss a valid match on the final cell if out-of-bounds neighbors are explored.'
+    ],
     bruteForce: {
       name: 'Separate Visited Matrix Allocation per Branch',
       code: `function existBrute(board: string[][], word: string): boolean {
@@ -570,6 +813,29 @@ export const backtrackingProblems: LeetCodeProblem[] = [
   }
   return false;
 }`,
+      pythonCode: `def exist_brute(board: list[list[str]], word: str) -> bool:
+    m, n = len(board), len(board[0])
+
+    def dfs(r: int, c: int, k: int, visited: frozenset[tuple[int, int]]) -> bool:
+        if k == len(word):
+            return True
+        if r < 0 or r >= m or c < 0 or c >= n:
+            return False
+        if (r, c) in visited or board[r][c] != word[k]:
+            return False
+        next_vis = visited | {(r, c)}
+        return (
+            dfs(r + 1, c, k + 1, next_vis)
+            or dfs(r - 1, c, k + 1, next_vis)
+            or dfs(r, c + 1, k + 1, next_vis)
+            or dfs(r, c - 1, k + 1, next_vis)
+        )
+
+    for r in range(m):
+        for c in range(n):
+            if dfs(r, c, 0, frozenset()):
+                return True
+    return False`,
       complexity: {
         time: 'O(M * N * 4^L * L)',
         space: 'O(L^2)'
@@ -612,6 +878,31 @@ export const backtrackingProblems: LeetCodeProblem[] = [
 
   return false;
 }`,
+      pythonCode: `def exist(board: list[list[str]], word: str) -> bool:
+    m, n = len(board), len(board[0])
+
+    def dfs(r: int, c: int, k: int) -> bool:
+        if k == len(word):
+            return True
+        if r < 0 or r >= m or c < 0 or c >= n or board[r][c] != word[k]:
+            return False
+
+        temp = board[r][c]
+        board[r][c] = '#'
+        found = (
+            dfs(r + 1, c, k + 1)
+            or dfs(r - 1, c, k + 1)
+            or dfs(r, c + 1, k + 1)
+            or dfs(r, c - 1, k + 1)
+        )
+        board[r][c] = temp
+        return found
+
+    for r in range(m):
+        for c in range(n):
+            if board[r][c] == word[0] and dfs(r, c, 0):
+                return True
+    return False`,
       complexity: {
         time: 'O(M * N * 3^L)',
         space: 'O(L) recursion stack'

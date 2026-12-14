@@ -45,7 +45,15 @@ export const kadanesAlgorithmProblems: LeetCodeProblem[] = [
         time: 'O(N^2)',
         space: 'O(1)'
       },
-      explanation: 'Compute sum of every possible subarray [i..j] and maintain the maximum seen.'
+      explanation: 'Compute sum of every possible subarray [i..j] and maintain the maximum seen.',
+      pythonCode: `def max_sub_array_brute(nums: list[int]) -> int:
+    max_sum = float('-inf')
+    for i in range(len(nums)):
+        current_sum = 0
+        for j in range(i, len(nums)):
+            current_sum += nums[j]
+            max_sum = max(max_sum, current_sum)
+    return int(max_sum)`
     },
     optimal: {
       name: 'Kadane\'s Dynamic Sum Reset',
@@ -66,8 +74,21 @@ export const kadanesAlgorithmProblems: LeetCodeProblem[] = [
       },
       explanation: 'At each position, decide whether to append nums[i] to existing sum or restart fresh from nums[i]. Update global max at each step.',
       whyOptimalIsPreferred: 'Reduces time from quadratic O(N^2) to a single linear pass O(N) using O(1) space.',
-      patternInvariant: 'Discard running prefix sums that become negative because they strictly decrease the potential sum of any subsequent subarray.'
+      patternInvariant: 'Discard running prefix sums that become negative because they strictly decrease the potential sum of any subsequent subarray.',
+      pythonCode: `def max_sub_array(nums: list[int]) -> int:
+    current_sum = nums[0]
+    max_sum = nums[0]
+
+    for num in nums[1:]:
+        current_sum = max(num, current_sum + num)
+        max_sum = max(max_sum, current_sum)
+
+    return max_sum`
     },
+    pitfalls: [
+      'Initializing max_sum to 0 instead of nums[0] (or -inf) fails when all numbers in nums are negative.',
+      'Resetting current_sum to 0 before updating max_sum instead of taking max(num, current_sum + num) breaks on all-negative inputs.'
+    ],
     defaultInputDescription: 'nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]'
   },
   {
@@ -118,7 +139,16 @@ export const kadanesAlgorithmProblems: LeetCodeProblem[] = [
         time: 'O(N^2)',
         space: 'O(1)'
       },
-      explanation: 'Computes subarray sums for all possible start offsets i and lengths len modulo n.'
+      explanation: 'Computes subarray sums for all possible start offsets i and lengths len modulo n.',
+      pythonCode: `def max_subarray_sum_circular_brute(nums: list[int]) -> int:
+    n = len(nums)
+    max_sum = float('-inf')
+    for i in range(n):
+        total = 0
+        for length in range(1, n + 1):
+            total += nums[(i + length - 1) % n]
+            max_sum = max(max_sum, total)
+    return int(max_sum)`
     },
     optimal: {
       name: 'Dual Kadane (Max Subarray & Total - Min Subarray)',
@@ -150,8 +180,31 @@ export const kadanesAlgorithmProblems: LeetCodeProblem[] = [
       },
       explanation: 'Two possible configurations for the maximum circular subarray: 1) Non-wrapping subarray (standard Kadane maxSum), or 2) Wrapping subarray spanning edges, which equals totalSum - minSubarraySum. Running both Kadane sweeps in a single pass resolves in O(N) time.',
       whyOptimalIsPreferred: 'Linear O(N) execution that neatly solves the wrap-around case by taking the complement of the minimum contiguous subarray.',
-      patternInvariant: 'Circular wrap duality: max circular subarray is either internal max subarray or totalSum minus internal min subarray.'
+      patternInvariant: 'Circular wrap duality: max circular subarray is either internal max subarray or totalSum minus internal min subarray.',
+      pythonCode: `def max_subarray_sum_circular(nums: list[int]) -> int:
+    total_sum = 0
+    curr_max, max_sum = 0, nums[0]
+    curr_min, min_sum = 0, nums[0]
+
+    for num in nums:
+        curr_max = max(num, curr_max + num)
+        max_sum = max(max_sum, curr_max)
+
+        curr_min = min(num, curr_min + num)
+        min_sum = min(min_sum, curr_min)
+
+        total_sum += num
+
+    # If all elements are negative, max_sum is the largest single negative element
+    if max_sum < 0:
+        return max_sum
+
+    return max(max_sum, total_sum - min_sum)`
     },
+    pitfalls: [
+      'Forgetting the all-negative guard (max_sum < 0): total_sum - min_sum would evaluate to 0, representing an invalid empty subarray.',
+      'Allowing a wrapping subarray of length > n by duplicating the array without bounding window length to n.'
+    ],
     defaultInputDescription: 'nums = [5, -3, 5]'
   }
 ];

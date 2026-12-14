@@ -23,6 +23,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [0, 10^4].',
       '-100 <= Node.val <= 100'
     ],
+    pitfalls: [
+      'Confusing node-based depth (root has depth 1) with edge-based height (root has height 0) causes an off-by-one error.',
+      'Forgetting the base case if not root: return 0 fails on an empty tree.'
+    ],
     bruteForce: {
       name: 'Level-Order BFS Queue Traversal',
       code: `function maxDepthBrute(root: any): number {
@@ -40,6 +44,22 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   }
   return depth;
 }`,
+      pythonCode: `from collections import deque
+
+def max_depth_brute(root) -> int:
+    if not root:
+        return 0
+    queue = deque([root])
+    depth = 0
+    while queue:
+        for _ in range(len(queue)):
+            node = queue.popleft()
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+        depth += 1
+    return depth`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -52,6 +72,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   if (!root) return 0;
   return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
 }`,
+      pythonCode: `def max_depth(root) -> int:
+    if not root:
+        return 0
+    return 1 + max(max_depth(root.left), max_depth(root.right))`,
       complexity: {
         time: 'O(N)',
         space: 'O(H) recursion stack'
@@ -88,6 +112,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'The number of nodes in both trees is in the range [0, 100].',
       '-10^4 <= Node.val <= 10^4'
     ],
+    pitfalls: [
+      'Accessing p.val or q.val before checking if either node is None raises AttributeError.',
+      'Serializing a tree without explicit null markers (#) conflates structurally different trees that share traversal values.'
+    ],
     bruteForce: {
       name: 'Tree String Serialization Comparison',
       code: `function isSameTreeBrute(p: any, q: any): boolean {
@@ -97,6 +125,13 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   }
   return serialize(p) === serialize(q);
 }`,
+      pythonCode: `def is_same_tree_brute(p, q) -> bool:
+    def serialize(node) -> str:
+        if not node:
+            return '#'
+        return f'{node.val}({serialize(node.left)})({serialize(node.right)})'
+
+    return serialize(p) == serialize(q)`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -111,6 +146,12 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
 
   return isSameTree(p.left, q.left) && isSameTree(p.right, q.right);
 }`,
+      pythonCode: `def is_same_tree(p, q) -> bool:
+    if not p and not q:
+        return True
+    if not p or not q or p.val != q.val:
+        return False
+    return is_same_tree(p.left, q.left) and is_same_tree(p.right, q.right)`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'
@@ -147,6 +188,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [0, 100].',
       '-100 <= Node.val <= 100'
     ],
+    pitfalls: [
+      'Assigning root.left = invert_tree(root.right) before saving root.left overwrites the original left subtree.',
+      'Forgetting to return root at the end of the recursive helper discards the inverted subtrees.'
+    ],
     bruteForce: {
       name: 'Level-Order Queue Inversion',
       code: `function invertTreeBrute(root: any): any {
@@ -162,6 +207,20 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   }
   return root;
 }`,
+      pythonCode: `from collections import deque
+
+def invert_tree_brute(root):
+    if not root:
+        return None
+    q = deque([root])
+    while q:
+        node = q.popleft()
+        node.left, node.right = node.right, node.left
+        if node.left:
+            q.append(node.left)
+        if node.right:
+            q.append(node.right)
+    return root`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -181,6 +240,16 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
 
   return root;
 }`,
+      pythonCode: `def invert_tree(root):
+    if not root:
+        return None
+
+    left = invert_tree(root.left)
+    right = invert_tree(root.right)
+
+    root.left = right
+    root.right = left
+    return root`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'
@@ -213,6 +282,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [1, 1000].',
       '-100 <= Node.val <= 100'
     ],
+    pitfalls: [
+      'Comparing t1.left with t2.left instead of t1.left with t2.right tests for identical subtrees rather than mirror symmetry.',
+      'Skipping None placeholders in level-order palindrome checks misses structural asymmetries such as [1,2,2,null,3,null,3].'
+    ],
     bruteForce: {
       name: 'Level-Order Palindrome Array Testing',
       code: `function isSymmetricBrute(root: any): boolean {
@@ -230,6 +303,21 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def is_symmetric_brute(root) -> bool:
+    if not root:
+        return True
+    q = [root]
+    while q:
+        vals = [n.val if n else None for n in q]
+        if vals != vals[::-1]:
+            return False
+        next_q = []
+        for n in q:
+            if n:
+                next_q.append(n.left)
+                next_q.append(n.right)
+        q = next_q
+    return True`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -250,6 +338,18 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
 
   return isMirror(root.left, root.right);
 }`,
+      pythonCode: `def is_symmetric(root) -> bool:
+    if not root:
+        return True
+
+    def is_mirror(t1, t2) -> bool:
+        if not t1 and not t2:
+            return True
+        if not t1 or not t2 or t1.val != t2.val:
+            return False
+        return is_mirror(t1.left, t2.right) and is_mirror(t1.right, t2.left)
+
+    return is_mirror(root.left, root.right)`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'
@@ -285,6 +385,11 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'preorder and inorder consist of unique values.',
       'Each value of inorder also appears in preorder.'
     ],
+    pitfalls: [
+      'Recursing on the right subtree before the left subtree consumes pre_idx values out of order.',
+      'Using base case in_left >= in_right instead of in_left > in_right drops single-element leaf nodes.',
+      'Slicing arrays on every call instead of passing inorder index bounds degrades performance to O(N^2).'
+    ],
     bruteForce: {
       name: 'Linear Inorder Slicing (O(N^2))',
       code: `function buildTreeBrute(preorder: number[], inorder: number[]): any {
@@ -301,6 +406,20 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
     right: buildTreeBrute(rightPre, rightIn)
   };
 }`,
+      pythonCode: `def build_tree_brute(preorder: list[int], inorder: list[int]):
+    if not preorder or not inorder:
+        return None
+    root_val = preorder[0]
+    root_idx = inorder.index(root_val)
+    left_in = inorder[:root_idx]
+    right_in = inorder[root_idx + 1:]
+    left_pre = preorder[1:1 + len(left_in)]
+    right_pre = preorder[1 + len(left_in):]
+    return TreeNode(
+        root_val,
+        build_tree_brute(left_pre, left_in),
+        build_tree_brute(right_pre, right_in),
+    )`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N^2)'
@@ -334,6 +453,25 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
 
   return build(0, inorder.length - 1);
 }`,
+      pythonCode: `def build_tree(preorder: list[int], inorder: list[int]):
+    in_map = {val: idx for idx, val in enumerate(inorder)}
+    pre_idx = 0
+
+    def build(in_left: int, in_right: int):
+        nonlocal pre_idx
+        if in_left > in_right:
+            return None
+
+        root_val = preorder[pre_idx]
+        pre_idx += 1
+        in_pivot = in_map[root_val]
+
+        root = TreeNode(root_val)
+        root.left = build(in_left, in_pivot - 1)
+        root.right = build(in_pivot + 1, in_right)
+        return root
+
+    return build(0, len(inorder) - 1)`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -369,6 +507,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'inorder and postorder consist of unique values.',
       'Each value of postorder also appears in inorder.'
     ],
+    pitfalls: [
+      'Building root.left before root.right while decrementing post_idx from the end misaligns subtree elements.',
+      'In slice-based brute force, forgetting to exclude the trailing root element (postorder[len(left_in):-1]) causes infinite recursion.'
+    ],
     bruteForce: {
       name: 'Array Slicing via Postorder Root Extraction',
       code: `function buildTreePostBrute(inorder: number[], postorder: number[]): any {
@@ -385,6 +527,20 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
     right: buildTreePostBrute(rightIn, rightPost)
   };
 }`,
+      pythonCode: `def build_tree_post_brute(inorder: list[int], postorder: list[int]):
+    if not inorder or not postorder:
+        return None
+    root_val = postorder[-1]
+    pivot = inorder.index(root_val)
+    left_in = inorder[:pivot]
+    right_in = inorder[pivot + 1:]
+    left_post = postorder[:len(left_in)]
+    right_post = postorder[len(left_in):-1]
+    return TreeNode(
+        root_val,
+        build_tree_post_brute(left_in, left_post),
+        build_tree_post_brute(right_in, right_post),
+    )`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N^2)'
@@ -417,6 +573,26 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
 
   return build(0, inorder.length - 1);
 }`,
+      pythonCode: `def build_tree(inorder: list[int], postorder: list[int]):
+    in_map = {val: idx for idx, val in enumerate(inorder)}
+    post_idx = len(postorder) - 1
+
+    def build(in_left: int, in_right: int):
+        nonlocal post_idx
+        if in_left > in_right:
+            return None
+
+        root_val = postorder[post_idx]
+        post_idx -= 1
+        in_pivot = in_map[root_val]
+
+        root = TreeNode(root_val)
+        # Build right subtree first because reverse postorder yields root -> right -> left
+        root.right = build(in_pivot + 1, in_right)
+        root.left = build(in_left, in_pivot - 1)
+        return root
+
+    return build(0, len(inorder) - 1)`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -450,6 +626,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [0, 6000].',
       '-100 <= Node.val <= 100'
     ],
+    pitfalls: [
+      'Assuming a perfect binary tree (as in LC 116) and connecting curr.right.next = curr.next.left fails when nodes have missing children or gaps.',
+      'Reusing the dummy sentinel across levels without resetting dummy = Node(0) creates infinite self-loops.'
+    ],
     bruteForce: {
       name: 'Level-Order Queue Pointer Linking',
       code: `function connectBrute(root: any): any {
@@ -466,6 +646,23 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   }
   return root;
 }`,
+      pythonCode: `from collections import deque
+
+def connect_brute(root):
+    if not root:
+        return None
+    q = deque([root])
+    while q:
+        sz = len(q)
+        for i in range(sz):
+            node = q.popleft()
+            if i < sz - 1:
+                node.next = q[0]
+            if node.left:
+                q.append(node.left)
+            if node.right:
+                q.append(node.right)
+    return root`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -500,6 +697,27 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
 
   return root;
 }`,
+      pythonCode: `def connect(root):
+    if not root:
+        return None
+
+    curr = root
+    while curr is not None:
+        dummy = Node(0)
+        tail = dummy
+
+        while curr is not None:
+            if curr.left:
+                tail.next = curr.left
+                tail = tail.next
+            if curr.right:
+                tail.next = curr.right
+                tail = tail.next
+            curr = curr.next
+
+        curr = dummy.next
+
+    return root`,
       complexity: {
         time: 'O(N)',
         space: 'O(1) auxiliary'
@@ -536,6 +754,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [0, 2000].',
       '-100 <= Node.val <= 100'
     ],
+    pitfalls: [
+      'Forgetting to set curr.left = None after moving the left subtree to curr.right leaves stale left child pointers.',
+      'Not checking curr.left is not None before traversing to rightmost raises AttributeError on right-skewed nodes.'
+    ],
     bruteForce: {
       name: 'Preorder Array Collection and Relinking',
       code: `function flattenBrute(root: any): void {
@@ -555,6 +777,24 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   nodes[nodes.length - 1].left = null;
   nodes[nodes.length - 1].right = null;
 }`,
+      pythonCode: `def flatten_brute(root) -> None:
+    if not root:
+        return
+    nodes = []
+
+    def preorder(node) -> None:
+        if not node:
+            return
+        nodes.append(node)
+        preorder(node.left)
+        preorder(node.right)
+
+    preorder(root)
+    for i in range(len(nodes) - 1):
+        nodes[i].left = None
+        nodes[i].right = nodes[i + 1]
+    nodes[-1].left = None
+    nodes[-1].right = None`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -582,6 +822,18 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
     curr = curr.right;
   }
 }`,
+      pythonCode: `def flatten(root) -> None:
+    curr = root
+    while curr is not None:
+        if curr.left is not None:
+            rightmost = curr.left
+            while rightmost.right is not None:
+                rightmost = rightmost.right
+
+            rightmost.right = curr.right
+            curr.right = curr.left
+            curr.left = None
+        curr = curr.right`,
       complexity: {
         time: 'O(N)',
         space: 'O(1) auxiliary'
@@ -620,6 +872,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       '-1000 <= Node.val <= 1000',
       '-1000 <= targetSum <= 1000'
     ],
+    pitfalls: [
+      'Checking remainder == 0 at a None child instead of at a true leaf (not root.left and not root.right) falsely accepts non-leaf paths.',
+      'Returning True when root is None and target_sum == 0 violates the requirement for a root-to-leaf path.'
+    ],
     bruteForce: {
       name: 'All Paths Collection and Summation',
       code: `function hasPathSumBrute(root: any, targetSum: number): boolean {
@@ -636,6 +892,23 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   collect(root, []);
   return paths.some(p => p.reduce((a,b) => a+b, 0) === targetSum);
 }`,
+      pythonCode: `def has_path_sum_brute(root, target_sum: int) -> bool:
+    if not root:
+        return False
+    paths = []
+
+    def collect(node, cur: list[int]) -> None:
+        if not node:
+            return
+        cur.append(node.val)
+        if not node.left and not node.right:
+            paths.append(cur[:])
+        collect(node.left, cur)
+        collect(node.right, cur)
+        cur.pop()
+
+    collect(root, [])
+    return any(sum(p) == target_sum for p in paths)`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N^2)'
@@ -655,6 +928,15 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   const remainder = targetSum - root.val;
   return hasPathSum(root.left, remainder) || hasPathSum(root.right, remainder);
 }`,
+      pythonCode: `def has_path_sum(root, target_sum: int) -> bool:
+    if not root:
+        return False
+
+    if not root.left and not root.right:
+        return target_sum == root.val
+
+    remainder = target_sum - root.val
+    return has_path_sum(root.left, remainder) or has_path_sum(root.right, remainder)`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'
@@ -690,6 +972,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       '0 <= Node.val <= 9',
       'The depth of the tree will not exceed 10.'
     ],
+    pitfalls: [
+      'Returning current_sum when hitting a None child instead of checking for a true leaf double-counts internal nodes with only one child.',
+      'Adding node.val directly without scaling the running prefix by 10 miscalculates multi-digit path numbers.'
+    ],
     bruteForce: {
       name: 'String Concatenation Paths Collection',
       code: `function sumNumbersBrute(root: any): number {
@@ -704,6 +990,20 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   dfs(root, '');
   return nums.reduce((acc, s) => acc + parseInt(s, 10), 0);
 }`,
+      pythonCode: `def sum_numbers_brute(root) -> int:
+    nums = []
+
+    def dfs(node, path: str) -> None:
+        if not node:
+            return
+        path += str(node.val)
+        if not node.left and not node.right:
+            nums.append(path)
+        dfs(node.left, path)
+        dfs(node.right, path)
+
+    dfs(root, '')
+    return sum(int(s) for s in nums)`,
       complexity: {
         time: 'O(N * H)',
         space: 'O(N * H)'
@@ -727,6 +1027,18 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
 
   return dfs(root, 0);
 }`,
+      pythonCode: `def sum_numbers(root) -> int:
+    def dfs(node, current_sum: int) -> int:
+        if not node:
+            return 0
+
+        current_sum = current_sum * 10 + node.val
+        if not node.left and not node.right:
+            return current_sum
+
+        return dfs(node.left, current_sum) + dfs(node.right, current_sum)
+
+    return dfs(root, 0)`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'
@@ -761,6 +1073,11 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [1, 3 * 10^4].',
       '-1000 <= Node.val <= 1000'
     ],
+    pitfalls: [
+      'Initializing max_sum = 0 instead of float("-inf") returns 0 when every node in the tree has a negative value.',
+      'Returning the forked arch sum (node.val + left_gain + right_gain) to the parent instead of a single branch (node.val + max(left_gain, right_gain)) forms invalid non-linear paths.',
+      'Forgetting to clamp negative subtree gains to 0 with max(0, ...) lowers valid path sums.'
+    ],
     bruteForce: {
       name: 'Pairwise Path Calculation for All Pairs of Nodes',
       code: `function maxPathSumBrute(root: any): number {
@@ -780,6 +1097,26 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   checkAllNodes(root);
   return maxSum;
 }`,
+      pythonCode: `def max_path_sum_brute(root) -> int:
+    max_sum = float('-inf')
+
+    def max_gain_from_node(node) -> int:
+        if not node:
+            return 0
+        return max(0, node.val + max(max_gain_from_node(node.left), max_gain_from_node(node.right)))
+
+    def check_all_nodes(node) -> None:
+        nonlocal max_sum
+        if not node:
+            return
+        l = max(0, max_gain_from_node(node.left))
+        r = max(0, max_gain_from_node(node.right))
+        max_sum = max(max_sum, node.val + l + r)
+        check_all_nodes(node.left)
+        check_all_nodes(node.right)
+
+    check_all_nodes(root)
+    return int(max_sum)`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(H)'
@@ -809,6 +1146,24 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   maxGain(root);
   return maxSum;
 }`,
+      pythonCode: `def max_path_sum(root) -> int:
+    max_sum = float('-inf')
+
+    def max_gain(node) -> int:
+        nonlocal max_sum
+        if not node:
+            return 0
+
+        left_gain = max(0, max_gain(node.left))
+        right_gain = max(0, max_gain(node.right))
+
+        price_new_path = node.val + left_gain + right_gain
+        max_sum = max(max_sum, price_new_path)
+
+        return node.val + max(left_gain, right_gain)
+
+    max_gain(root)
+    return int(max_sum)`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'
@@ -839,6 +1194,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       '0 <= Node.val <= 10^6',
       'At most 10^5 calls will be made to hasNext, and next.'
     ],
+    pitfalls: [
+      'Pre-flattening the entire BST into a list during __init__ violates the required O(H) memory bound.',
+      'Forgetting to call _push_all_left(node.right) inside next() after popping node skips all nodes in that right subtree.'
+    ],
     bruteForce: {
       name: 'Full Array In-Order Flattening',
       code: `class BSTIteratorBrute {
@@ -856,6 +1215,27 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   next(): number { return this.vals[this.ptr++]; }
   hasNext(): boolean { return this.ptr < this.vals.length; }
 }`,
+      pythonCode: `class BSTIteratorBrute:
+    def __init__(self, root) -> None:
+        self.vals: list[int] = []
+        self.ptr = 0
+
+        def inorder(node) -> None:
+            if not node:
+                return
+            inorder(node.left)
+            self.vals.append(node.val)
+            inorder(node.right)
+
+        inorder(root)
+
+    def next(self) -> int:
+        val = self.vals[self.ptr]
+        self.ptr += 1
+        return val
+
+    def hasNext(self) -> bool:
+        return self.ptr < len(self.vals)`,
       complexity: {
         time: 'O(N) initialization, O(1) next/hasNext',
         space: 'O(N)'
@@ -890,6 +1270,24 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
     return this.stack.length > 0;
   }
 }`,
+      pythonCode: `class BSTIterator:
+    def __init__(self, root) -> None:
+        self.stack = []
+        self._push_all_left(root)
+
+    def _push_all_left(self, node) -> None:
+        while node is not None:
+            self.stack.append(node)
+            node = node.left
+
+    def next(self) -> int:
+        node = self.stack.pop()
+        if node.right:
+            self._push_all_left(node.right)
+        return node.val
+
+    def hasNext(self) -> bool:
+        return len(self.stack) > 0`,
       complexity: {
         time: 'O(1) amortized for next(), O(1) for hasNext()',
         space: 'O(H) memory'
@@ -927,12 +1325,20 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       '0 <= Node.val <= 5 * 10^4',
       'The tree is guaranteed to be complete.'
     ],
+    pitfalls: [
+      'Writing 1 << left_height - 1 without parentheses evaluates 1 << (left_height - 1) due to operator precedence.',
+      'Falling back to a full O(N) traversal instead of checking left vs right heights misses the < O(N) time requirement.'
+    ],
     bruteForce: {
       name: 'Standard Recursive DFS Traversal (O(N))',
       code: `function countNodesBrute(root: any): number {
   if (!root) return 0;
   return 1 + countNodesBrute(root.left) + countNodesBrute(root.right);
 }`,
+      pythonCode: `def count_nodes_brute(root) -> int:
+    if not root:
+        return 0
+    return 1 + count_nodes_brute(root.left) + count_nodes_brute(root.right)`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'
@@ -973,6 +1379,31 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   // Otherwise, recurse on left and right
   return 1 + countNodes(root.left) + countNodes(root.right);
 }`,
+      pythonCode: `def count_nodes(root) -> int:
+    if not root:
+        return 0
+
+    def get_left_height(node) -> int:
+        h = 0
+        while node:
+            h += 1
+            node = node.left
+        return h
+
+    def get_right_height(node) -> int:
+        h = 0
+        while node:
+            h += 1
+            node = node.right
+        return h
+
+    left_height = get_left_height(root)
+    right_height = get_right_height(root)
+
+    if left_height == right_height:
+        return (1 << left_height) - 1
+
+    return 1 + count_nodes(root.left) + count_nodes(root.right)`,
       complexity: {
         time: 'O((log N)^2)',
         space: 'O(log N)'
@@ -1010,6 +1441,10 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
       'p != q',
       'p and q will exist in the tree.'
     ],
+    pitfalls: [
+      'Assuming BST ordering (comparing node.val with p.val and q.val) fails on an arbitrary binary tree.',
+      'Not returning early when root is p or root is q fails to treat a node as a descendant of itself when one is the ancestor of the other.'
+    ],
     bruteForce: {
       name: 'Root-to-Node Path Trace and Convergence Search',
       code: `function lowestCommonAncestorBrute(root: any, p: any, q: any): any {
@@ -1032,6 +1467,28 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
   }
   return lca;
 }`,
+      pythonCode: `def lowest_common_ancestor_brute(root, p, q):
+    def get_path(node, target, path: list) -> bool:
+        if not node:
+            return False
+        path.append(node)
+        if node is target:
+            return True
+        if get_path(node.left, target, path) or get_path(node.right, target, path):
+            return True
+        path.pop()
+        return False
+
+    path_p, path_q = [], []
+    get_path(root, p, path_p)
+    get_path(root, q, path_q)
+    lca = root
+    for a, b in zip(path_p, path_q):
+        if a is b:
+            lca = a
+        else:
+            break
+    return lca`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -1054,6 +1511,17 @@ export const binaryTreeGeneralProblems: LeetCodeProblem[] = [
 
   return left !== null ? left : right;
 }`,
+      pythonCode: `def lowest_common_ancestor(root, p, q):
+    if root is None or root is p or root is q:
+        return root
+
+    left = lowest_common_ancestor(root.left, p, q)
+    right = lowest_common_ancestor(root.right, p, q)
+
+    if left is not None and right is not None:
+        return root
+
+    return left if left is not None else right`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'

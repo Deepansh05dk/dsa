@@ -327,9 +327,9 @@ describe('Tier 5 Adversarial Coverage Hardening & Stress Verification', () => {
   });
 
   // =========================================================================
-  // Section 3: Empirically Verify Production Static Build (174 HTML Files)
+  // Section 3: Empirically Verify Production Static Build (175 HTML Files)
   // =========================================================================
-  describe('3. Production Static Build Verification (dist/ 174 HTML Files)', () => {
+  describe('3. Production Static Build Verification (dist/ 175 HTML Files)', () => {
     const distDir = path.resolve(__dirname, '../dist');
 
     it('verifies dist directory exists and contains the static build', () => {
@@ -385,7 +385,7 @@ describe('Tier 5 Adversarial Coverage Hardening & Stress Verification', () => {
       }
     });
 
-    it('verifies total HTML count in dist is exactly 174', () => {
+    it('verifies total HTML count in dist is 175 (including /practice/)', () => {
       function countHtmlFiles(dir: string): string[] {
         let files: string[] = [];
         const items = fs.readdirSync(dir, { withFileTypes: true });
@@ -401,7 +401,8 @@ describe('Tier 5 Adversarial Coverage Hardening & Stress Verification', () => {
       }
 
       const allHtmlFiles = countHtmlFiles(distDir);
-      expect(allHtmlFiles.length).toBe(174);
+      expect(allHtmlFiles.length).toBe(175);
+      expect(fs.existsSync(path.join(distDir, 'practice', 'index.html'))).toBe(true);
     });
   });
 });

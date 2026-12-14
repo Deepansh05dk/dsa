@@ -6,8 +6,10 @@ import {
   TrendingUp,
   PanelLeftClose,
   PanelLeftOpen,
+  Brain,
 } from 'lucide-react';
 import { PATTERNS } from '../../data/patterns';
+import { INITIAL_PROBLEMS } from '../../data/problems';
 import { ProgressStore } from '../../utils/progress';
 import { getUrl } from '../../utils/url';
 
@@ -44,6 +46,8 @@ const PATTERN_ACRONYMS: Record<string, string> = {
 
 export default function Sidebar({ currentPatternSlug }: SidebarProps) {
   const [solvedCount, setSolvedCount] = useState(0);
+  const [reviewCount, setReviewCount] = useState(0);
+  const [dueCount, setDueCount] = useState(0);
   const [bookmarkedCount, setBookmarkedCount] = useState(0);
 
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
@@ -103,13 +107,16 @@ export default function Sidebar({ currentPatternSlug }: SidebarProps) {
 
   // Subscribe to progress store
   useEffect(() => {
-    setSolvedCount(ProgressStore.getSolvedCount());
-    setBookmarkedCount(ProgressStore.getBookmarkedCount());
-
-    const unsub = ProgressStore.subscribe(() => {
+    const allIds = INITIAL_PROBLEMS.map((p) => p.id);
+    const sync = () => {
       setSolvedCount(ProgressStore.getSolvedCount());
+      setReviewCount(ProgressStore.getNeedsReviewCount());
+      setDueCount(ProgressStore.getDueIds(allIds).length);
       setBookmarkedCount(ProgressStore.getBookmarkedCount());
-    });
+    };
+    sync();
+
+    const unsub = ProgressStore.subscribe(sync);
     return unsub;
   }, []);
 
@@ -199,6 +206,15 @@ export default function Sidebar({ currentPatternSlug }: SidebarProps) {
               <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent-cyan" />
             </a>
 
+            {/* Nav: Interview Drill */}
+            <a
+              href={getUrl('/practice/')}
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-accent-cyan hover:text-white hover:bg-[#151515] border border-transparent hover:border-[#262626] transition-all relative"
+              title={`Daily Due Queue & Interview Drill (${dueCount} due)`}
+            >
+              <Brain className="w-4 h-4" />
+            </a>
+
             <div className="w-7 h-px bg-[#1c1c1c] my-0.5" />
 
             {/* Scrollable Pattern Acronym Badges */}
@@ -249,8 +265,8 @@ export default function Sidebar({ currentPatternSlug }: SidebarProps) {
         </div>
       ) : (
         /* Expanded Full Sidebar (288px) */
-        <div className="w-full h-full flex flex-col justify-between">
-          <div>
+        <div className="w-full h-full flex flex-col min-h-0">
+          <div className="shrink-0">
             {/* Brand Header & Collapse Toggle */}
             <div className="p-3.5 border-b border-[#1c1c1c] flex items-center justify-between">
               <a href={getUrl('/')} className="flex items-center gap-2.5 group min-w-0">
@@ -324,9 +340,10 @@ export default function Sidebar({ currentPatternSlug }: SidebarProps) {
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] font-mono text-text-dim pt-0.5">
-                  <span>{progressPercent}% Complete</span>
-                  <span>{bookmarkedCount} Bookmarked</span>
+                <div className="flex items-center justify-between text-[10px] font-mono text-text-muted pt-0.5">
+                  <span>{progressPercent}% Confident</span>
+                  <span className="text-accent-amber">{reviewCount} Review</span>
+                  <span>{bookmarkedCount} Saved</span>
                 </div>
               </div>
 
@@ -354,11 +371,25 @@ export default function Sidebar({ currentPatternSlug }: SidebarProps) {
                     150
                   </span>
                 </a>
+
+                <a
+                  href={getUrl('/practice/')}
+                  className="flex items-center justify-between px-2.5 py-1.5 rounded-md text-accent-cyan hover:text-white hover:bg-[#121212] transition-colors"
+                >
+                  <span className="flex items-center gap-2">
+                    <Brain className="w-3.5 h-3.5 text-accent-cyan" />
+                    <span>Daily Due Queue</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-accent-cyan px-1.5 py-0.2 rounded bg-[#0d192b] border border-accent-cyan/30">
+                    {dueCount} due
+                  </span>
+                </a>
               </nav>
             </div>
+          </div>
 
-            {/* Pattern Catalog Navigation */}
-            <div className="overflow-y-auto p-2.5 space-y-0.5 scrollbar-thin max-h-[calc(100vh-340px)]">
+          {/* Pattern Catalog Navigation */}
+          <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-0.5 visualizer-scroll">
               <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-text-dim">
                 Algorithmic Patterns ({PATTERNS.length})
               </div>
@@ -390,10 +421,9 @@ export default function Sidebar({ currentPatternSlug }: SidebarProps) {
                 );
               })}
             </div>
-          </div>
 
           {/* Bottom Footer Lockup */}
-          <div className="p-3 border-t border-[#1c1c1c] space-y-1.5 text-[11px] font-mono text-text-dim bg-[#070707]">
+          <div className="shrink-0 p-3 border-t border-[#1c1c1c] space-y-1.5 text-[11px] font-mono text-text-dim bg-[#070707]">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-accent-emerald text-[10px]">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald animate-pulse" />

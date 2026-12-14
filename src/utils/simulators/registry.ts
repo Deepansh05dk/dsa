@@ -712,3 +712,7 @@ export function getSimulatorConfigForProblem(problem: LeetCodeProblem): ProblemI
     simulate: simulatorFn,
   };
 }
+
+export function hasExactSimulator(problemId: number): boolean {
+  return Boolean(PROBLEM_SIMULATORS[problemId]);
+}

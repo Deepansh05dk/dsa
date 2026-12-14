@@ -1,4 +1,5 @@
 import type { LeetCodeProblem } from '../../types/problem';
+import { PROBLEM_SCHEMA_MAP } from '../problem-schemas';
 
 import { arrayStringProblems } from './array-string';
 import { twoPointersProblems } from './two-pointers';
@@ -74,7 +75,18 @@ export const ALL_PROBLEMS: LeetCodeProblem[] = [
   ...mathProblems,
   ...oneDDpProblems,
   ...multidimensionalDpProblems
-].sort((a, b) => a.id - b.id);
+]
+  .map((problem) => {
+    const schema = PROBLEM_SCHEMA_MAP[problem.id];
+    if (!schema) return problem;
+    return {
+      ...problem,
+      schemaRole: schema.schemaRole,
+      anchorId: schema.anchorId,
+      deltaNote: schema.deltaNote,
+    };
+  })
+  .sort((a, b) => a.id - b.id);
 
 export function getAllProblems(): LeetCodeProblem[] {
   return ALL_PROBLEMS;

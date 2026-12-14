@@ -29,6 +29,10 @@ export const binarySearchProblems: LeetCodeProblem[] = [
       'nums contains distinct values sorted in ascending order.',
       '-10^4 <= target <= 10^4'
     ],
+    pitfalls: [
+      'Using while left < right with right = len(nums) - 1 misses inserting past the last element when target > nums[-1].',
+      'Returning right instead of left after the loop terminates gives an off-by-one insertion index.'
+    ],
     bruteForce: {
       name: 'Linear Scan Insertion Search',
       code: `function searchInsertBrute(nums: number[], target: number): number {
@@ -37,6 +41,11 @@ export const binarySearchProblems: LeetCodeProblem[] = [
   }
   return nums.length;
 }`,
+      pythonCode: `def search_insert_brute(nums: list[int], target: int) -> int:
+    for i, val in enumerate(nums):
+        if val >= target:
+            return i
+    return len(nums)`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -62,6 +71,19 @@ export const binarySearchProblems: LeetCodeProblem[] = [
 
   return left;
 }`,
+      pythonCode: `def search_insert(nums: list[int], target: int) -> int:
+    left, right = 0, len(nums) - 1
+
+    while left <= right:
+        mid = (left + right) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return left`,
       complexity: {
         time: 'O(log N)',
         space: 'O(1)'
@@ -96,6 +118,10 @@ export const binarySearchProblems: LeetCodeProblem[] = [
       '1 <= m, n <= 100',
       '-10^4 <= matrix[i][j], target <= 10^4'
     ],
+    pitfalls: [
+      'Mapping 1D index mid using m (row count) instead of n (column count): row = mid // n, col = mid % n.',
+      'Initializing right = m * n instead of m * n - 1 causes an IndexError when target exceeds the largest matrix value.'
+    ],
     bruteForce: {
       name: 'Exhaustive Matrix Traversal',
       code: `function searchMatrixBrute(matrix: number[][], target: number): boolean {
@@ -106,6 +132,12 @@ export const binarySearchProblems: LeetCodeProblem[] = [
   }
   return false;
 }`,
+      pythonCode: `def search_matrix_brute(matrix: list[list[int]], target: int) -> bool:
+    for row in matrix:
+        for val in row:
+            if val == target:
+                return True
+    return False`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(1)'
@@ -137,6 +169,22 @@ export const binarySearchProblems: LeetCodeProblem[] = [
 
   return false;
 }`,
+      pythonCode: `def search_matrix(matrix: list[list[int]], target: int) -> bool:
+    m, n = len(matrix), len(matrix[0])
+    left, right = 0, m * n - 1
+
+    while left <= right:
+        mid = (left + right) // 2
+        row, col = divmod(mid, n)
+        mid_val = matrix[row][col]
+        if mid_val == target:
+            return True
+        if mid_val < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return False`,
       complexity: {
         time: 'O(log(M * N))',
         space: 'O(1)'
@@ -172,6 +220,10 @@ export const binarySearchProblems: LeetCodeProblem[] = [
       '-2^31 <= nums[i] <= 2^31 - 1',
       'nums[i] != nums[i + 1] for all valid i.'
     ],
+    pitfalls: [
+      'Using while left <= right instead of while left < right accesses nums[mid + 1] out of bounds when mid == len(nums) - 1.',
+      'Setting right = mid - 1 instead of right = mid on a descending slope can skip the peak when mid itself is the peak.'
+    ],
     bruteForce: {
       name: 'Linear Neighbor Comparison',
       code: `function findPeakElementBrute(nums: number[]): number {
@@ -182,6 +234,14 @@ export const binarySearchProblems: LeetCodeProblem[] = [
   }
   return 0;
 }`,
+      pythonCode: `def find_peak_element_brute(nums: list[int]) -> int:
+    n = len(nums)
+    for i in range(n):
+        left = nums[i - 1] if i > 0 else float('-inf')
+        right = nums[i + 1] if i < n - 1 else float('-inf')
+        if nums[i] > left and nums[i] > right:
+            return i
+    return 0`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -207,6 +267,17 @@ export const binarySearchProblems: LeetCodeProblem[] = [
 
   return left;
 }`,
+      pythonCode: `def find_peak_element(nums: list[int]) -> int:
+    left, right = 0, len(nums) - 1
+
+    while left < right:
+        mid = (left + right) // 2
+        if nums[mid] < nums[mid + 1]:
+            left = mid + 1
+        else:
+            right = mid
+
+    return left`,
       complexity: {
         time: 'O(log N)',
         space: 'O(1)'
@@ -246,6 +317,10 @@ export const binarySearchProblems: LeetCodeProblem[] = [
       'nums is an ascending array that is possibly rotated.',
       '-10^4 <= target <= 10^4'
     ],
+    pitfalls: [
+      'Using strict nums[left] < nums[mid] instead of nums[left] <= nums[mid] misclassifies a 2-element subarray where mid == left.',
+      'Omitting inclusive bounds (nums[left] <= target and target <= nums[right]) misses target when it sits on left or right.'
+    ],
     bruteForce: {
       name: 'Linear Scan',
       code: `function searchBrute(nums: number[], target: number): number {
@@ -254,6 +329,11 @@ export const binarySearchProblems: LeetCodeProblem[] = [
   }
   return -1;
 }`,
+      pythonCode: `def search_brute(nums: list[int], target: int) -> int:
+    for i, val in enumerate(nums):
+        if val == target:
+            return i
+    return -1`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -289,6 +369,26 @@ export const binarySearchProblems: LeetCodeProblem[] = [
 
   return -1;
 }`,
+      pythonCode: `def search(nums: list[int], target: int) -> int:
+    left, right = 0, len(nums) - 1
+
+    while left <= right:
+        mid = (left + right) // 2
+        if nums[mid] == target:
+            return mid
+
+        if nums[left] <= nums[mid]:
+            if nums[left] <= target < nums[mid]:
+                right = mid - 1
+            else:
+                left = mid + 1
+        else:
+            if nums[mid] < target <= nums[right]:
+                left = mid + 1
+            else:
+                right = mid - 1
+
+    return -1`,
       complexity: {
         time: 'O(log N)',
         space: 'O(1)'
@@ -327,6 +427,10 @@ export const binarySearchProblems: LeetCodeProblem[] = [
       'nums is a non-decreasing array.',
       '-10^9 <= target <= 10^9'
     ],
+    pitfalls: [
+      'Stopping immediately upon finding nums[mid] == target and scanning outward degrades to O(N) when duplicates span the array.',
+      'Not returning [-1, -1] for an empty array or when target is absent.'
+    ],
     bruteForce: {
       name: 'Linear Scan for First and Last Occurrences',
       code: `function searchRangeBrute(nums: number[], target: number): number[] {
@@ -339,6 +443,14 @@ export const binarySearchProblems: LeetCodeProblem[] = [
   }
   return [first, last];
 }`,
+      pythonCode: `def search_range_brute(nums: list[int], target: int) -> list[int]:
+    first = last = -1
+    for i, val in enumerate(nums):
+        if val == target:
+            if first == -1:
+                first = i
+            last = i
+    return [first, last]`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -374,6 +486,27 @@ export const binarySearchProblems: LeetCodeProblem[] = [
 
   return [findBound(true), findBound(false)];
 }`,
+      pythonCode: `def search_range(nums: list[int], target: int) -> list[int]:
+    def find_bound(is_first: bool) -> int:
+        left, right = 0, len(nums) - 1
+        bound = -1
+
+        while left <= right:
+            mid = (left + right) // 2
+            if nums[mid] == target:
+                bound = mid
+                if is_first:
+                    right = mid - 1
+                else:
+                    left = mid + 1
+            elif nums[mid] < target:
+                left = mid + 1
+            else:
+                right = mid - 1
+
+        return bound
+
+    return [find_bound(True), find_bound(False)]`,
       complexity: {
         time: 'O(log N)',
         space: 'O(1)'
@@ -415,6 +548,10 @@ export const binarySearchProblems: LeetCodeProblem[] = [
       'All the integers of nums are unique.',
       'nums is sorted and rotated between 1 and n times.'
     ],
+    pitfalls: [
+      'Comparing nums[mid] with nums[left] instead of nums[right] fails when the array is unrotated (rotated n times).',
+      'Setting right = mid - 1 instead of right = mid discards the minimum when mid itself is the inflection point.'
+    ],
     bruteForce: {
       name: 'Linear Minimum Scan',
       code: `function findMinBrute(nums: number[]): number {
@@ -422,6 +559,11 @@ export const binarySearchProblems: LeetCodeProblem[] = [
   for (let i = 1; i < nums.length; i++) min = Math.min(min, nums[i]);
   return min;
 }`,
+      pythonCode: `def find_min_brute(nums: list[int]) -> int:
+    best = nums[0]
+    for val in nums[1:]:
+        best = min(best, val)
+    return best`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -447,6 +589,17 @@ export const binarySearchProblems: LeetCodeProblem[] = [
 
   return nums[left];
 }`,
+      pythonCode: `def find_min(nums: list[int]) -> int:
+    left, right = 0, len(nums) - 1
+
+    while left < right:
+        mid = (left + right) // 2
+        if nums[mid] > nums[right]:
+            left = mid + 1
+        else:
+            right = mid
+
+    return nums[left]`,
       complexity: {
         time: 'O(log N)',
         space: 'O(1)'
@@ -485,6 +638,10 @@ export const binarySearchProblems: LeetCodeProblem[] = [
       '1 <= m + n <= 2000',
       '-10^6 <= nums1[i], nums2[i] <= 10^6'
     ],
+    pitfalls: [
+      'Not binary-searching the shorter array can push partner cut j = (m + n + 1) // 2 - i out of bounds [0, n].',
+      'Forgetting -inf/+inf sentinels when partition index i or j equals 0 or array length causes IndexError.'
+    ],
     bruteForce: {
       name: 'Merge and Sort (O(M + N))',
       code: `function findMedianSortedArraysBrute(nums1: number[], nums2: number[]): number {
@@ -493,6 +650,11 @@ export const binarySearchProblems: LeetCodeProblem[] = [
   const mid = Math.floor(n / 2);
   return n % 2 === 1 ? merged[mid] : (merged[mid - 1] + merged[mid]) / 2;
 }`,
+      pythonCode: `def find_median_sorted_arrays_brute(nums1: list[int], nums2: list[int]) -> float:
+    merged = sorted(nums1 + nums2)
+    n = len(merged)
+    mid = n // 2
+    return float(merged[mid]) if n % 2 == 1 else (merged[mid - 1] + merged[mid]) / 2`,
       complexity: {
         time: 'O((M + N) log(M + N))',
         space: 'O(M + N)'
@@ -536,6 +698,32 @@ export const binarySearchProblems: LeetCodeProblem[] = [
 
   return 0;
 }`,
+      pythonCode: `def find_median_sorted_arrays(nums1: list[int], nums2: list[int]) -> float:
+    if len(nums1) > len(nums2):
+        nums1, nums2 = nums2, nums1
+
+    m, n = len(nums1), len(nums2)
+    left, right = 0, m
+
+    while left <= right:
+        i = (left + right) // 2
+        j = (m + n + 1) // 2 - i
+
+        max_left1 = float('-inf') if i == 0 else nums1[i - 1]
+        min_right1 = float('inf') if i == m else nums1[i]
+        max_left2 = float('-inf') if j == 0 else nums2[j - 1]
+        min_right2 = float('inf') if j == n else nums2[j]
+
+        if max_left1 <= min_right2 and max_left2 <= min_right1:
+            if (m + n) % 2 == 1:
+                return float(max(max_left1, max_left2))
+            return (max(max_left1, max_left2) + min(min_right1, min_right2)) / 2
+        if max_left1 > min_right2:
+            right = i - 1
+        else:
+            left = i + 1
+
+    return 0.0`,
       complexity: {
         time: 'O(log(min(M, N)))',
         space: 'O(1)'

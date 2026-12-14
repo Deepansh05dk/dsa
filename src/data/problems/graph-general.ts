@@ -25,6 +25,10 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
       '1 <= m, n <= 300',
       'grid[i][j] is \'0\' or \'1\'.'
     ],
+    pitfalls: [
+      'Comparing grid[r][c] == 1 (int) instead of "1" (str) misses all land cells because input entries are strings.',
+      'In BFS, marking visited[nr][nc] = True upon popping instead of pushing causes duplicate queue insertions and TLE/MLE.'
+    ],
     bruteForce: {
       name: 'Auxiliary Visited Matrix BFS',
       code: `function numIslandsAux(grid: string[][]): number {
@@ -53,6 +57,28 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
   }
   return count;
 }`,
+      pythonCode: `from collections import deque
+
+def num_islands_aux(grid: list[list[str]]) -> int:
+    m, n = len(grid), len(grid[0])
+    visited = [[False] * n for _ in range(m)]
+    count = 0
+
+    for r in range(m):
+        for c in range(n):
+            if grid[r][c] == '1' and not visited[r][c]:
+                count += 1
+                q = deque([(r, c)])
+                visited[r][c] = True
+                while q:
+                    cr, cc = q.popleft()
+                    for dr, dc in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                        nr, nc = cr + dr, cc + dc
+                        if 0 <= nr < m and 0 <= nc < n and grid[nr][nc] == '1' and not visited[nr][nc]:
+                            visited[nr][nc] = True
+                            q.append((nr, nc))
+
+    return count`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(M * N)'
@@ -86,6 +112,26 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
 
   return count;
 }`,
+      pythonCode: `def num_islands(grid: list[list[str]]) -> int:
+    count = 0
+    m, n = len(grid), len(grid[0])
+
+    def dfs(r: int, c: int) -> None:
+        if r < 0 or r >= m or c < 0 or c >= n or grid[r][c] != '1':
+            return
+        grid[r][c] = '0'  # Sink the land in-place
+        dfs(r + 1, c)
+        dfs(r - 1, c)
+        dfs(r, c + 1)
+        dfs(r, c - 1)
+
+    for r in range(m):
+        for c in range(n):
+            if grid[r][c] == '1':
+                count += 1
+                dfs(r, c)
+
+    return count`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(M * N) worst case recursion stack'
@@ -121,6 +167,10 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
       '1 <= m, n <= 200',
       'board[i][j] is \'X\' or \'O\'.'
     ],
+    pitfalls: [
+      'Forgetting to flood-fill from all 4 outer edges (top, bottom, left, right) leaves border-connected "O" regions exposed to capture.',
+      'Flipping "O" to "X" and restoring "E" to "O" in the wrong order or omitting the restore pass leaves sentinel "E" values on the board.'
+    ],
     bruteForce: {
       name: 'Internal Island Boundary Traversal with Backtracking',
       code: `function solveBrute(board: string[][]): void {
@@ -149,6 +199,34 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
     }
   }
 }`,
+      pythonCode: `def solve_brute(board: list[list[str]]) -> None:
+    m, n = len(board), len(board[0])
+    for r in range(1, m - 1):
+        for c in range(1, n - 1):
+            if board[r][c] == 'O':
+                cells = []
+                touches_border = False
+                visited = set()
+
+                def dfs(cr: int, cc: int) -> None:
+                    nonlocal touches_border
+                    if cr < 0 or cr >= m or cc < 0 or cc >= n or board[cr][cc] != 'O':
+                        return
+                    if (cr, cc) in visited:
+                        return
+                    visited.add((cr, cc))
+                    cells.append((cr, cc))
+                    if cr == 0 or cr == m - 1 or cc == 0 or cc == n - 1:
+                        touches_border = True
+                    dfs(cr + 1, cc)
+                    dfs(cr - 1, cc)
+                    dfs(cr, cc + 1)
+                    dfs(cr, cc - 1)
+
+                dfs(r, c)
+                if not touches_border:
+                    for xr, xc in cells:
+                        board[xr][xc] = 'X'`,
       complexity: {
         time: 'O(M^2 * N^2)',
         space: 'O(M * N)'
@@ -192,6 +270,37 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
     }
   }
 }`,
+      pythonCode: `def solve(board: list[list[str]]) -> None:
+    m, n = len(board), len(board[0])
+    if m <= 2 or n <= 2:
+        return
+
+    def dfs(r: int, c: int) -> None:
+        if r < 0 or r >= m or c < 0 or c >= n or board[r][c] != 'O':
+            return
+        board[r][c] = 'E'
+        dfs(r + 1, c)
+        dfs(r - 1, c)
+        dfs(r, c + 1)
+        dfs(r, c - 1)
+
+    for r in range(m):
+        if board[r][0] == 'O':
+            dfs(r, 0)
+        if board[r][n - 1] == 'O':
+            dfs(r, n - 1)
+    for c in range(n):
+        if board[0][c] == 'O':
+            dfs(0, c)
+        if board[m - 1][c] == 'O':
+            dfs(m - 1, c)
+
+    for r in range(m):
+        for c in range(n):
+            if board[r][c] == 'O':
+                board[r][c] = 'X'
+            elif board[r][c] == 'E':
+                board[r][c] = 'O'`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(M * N) recursion stack'
@@ -232,6 +341,10 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
       'There are no repeated edges and no self-loops in the graph.',
       'The Graph is connected and all nodes can be visited starting from the given node.'
     ],
+    pitfalls: [
+      'Registering visited[curr] = copy AFTER recursing into neighbors instead of BEFORE causes infinite recursion on graph cycles.',
+      'Forgetting the null check (if not node: return None) fails when given an empty graph.'
+    ],
     bruteForce: {
       name: 'Two-Pass Node Allocation and Edge Linking',
       code: `function cloneGraphBrute(node: any): any {
@@ -257,6 +370,33 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
   link(node);
   return nodes.get(node.val);
 }`,
+      pythonCode: `def clone_graph_brute(node):
+    if not node:
+        return None
+    nodes = {}
+    visited = set()
+
+    def collect(curr) -> None:
+        if not curr or curr.val in visited:
+            return
+        visited.add(curr.val)
+        nodes[curr.val] = Node(curr.val)
+        for nb in curr.neighbors:
+            collect(nb)
+
+    collect(node)
+    visited2 = set()
+
+    def link(curr) -> None:
+        if not curr or curr.val in visited2:
+            return
+        visited2.add(curr.val)
+        for nb in curr.neighbors:
+            nodes[curr.val].neighbors.append(nodes[nb.val])
+            link(nb)
+
+    link(node)
+    return nodes[node.val]`,
       complexity: {
         time: 'O(V + E)',
         space: 'O(V)'
@@ -286,6 +426,24 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
 
   return dfs(node);
 }`,
+      pythonCode: `def clone_graph(node):
+    if not node:
+        return None
+    visited = {}
+
+    def dfs(curr):
+        if curr in visited:
+            return visited[curr]
+
+        copy = Node(curr.val)
+        visited[curr] = copy
+
+        for neighbor in curr.neighbors:
+            copy.neighbors.append(dfs(neighbor))
+
+        return copy
+
+    return dfs(node)`,
       complexity: {
         time: 'O(V + E)',
         space: 'O(V)'
@@ -322,6 +480,11 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
       '1 <= |Cj|, |Dj| <= 5',
       'Ai, Bi, Cj, Dj consist of lower case English letters and digits.'
     ],
+    pitfalls: [
+      'Returning 1.0 for self-queries like ["x", "x"] when "x" does not appear in equations; unknown variables must return -1.0.',
+      'Reusing the same visited set across multiple queries blocks valid paths in subsequent queries.',
+      'Omitting reverse reciprocal edges (v -> u with weight 1.0 / val) prevents solving backward ratio queries.'
+    ],
     bruteForce: {
       name: 'Unindexed Equation Substitution Search',
       code: `function calcEquationBrute(equations: string[][], values: number[], queries: string[][]): number[] {
@@ -347,6 +510,30 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
     return hasStart ? search(start, 1.0) : -1.0;
   });
 }`,
+      pythonCode: `def calc_equation_brute(equations: list[list[str]], values: list[float], queries: list[list[str]]) -> list[float]:
+    def solve_query(start: str, end: str) -> float:
+        if not any(a == start or b == start for a, b in equations):
+            return -1.0
+        visited = set()
+
+        def search(curr: str, val: float) -> float:
+            if curr == end:
+                return val
+            visited.add(curr)
+            for i, (a, b) in enumerate(equations):
+                if a == curr and b not in visited:
+                    res = search(b, val * values[i])
+                    if res != -1.0:
+                        return res
+                if b == curr and a not in visited:
+                    res = search(a, val * (1.0 / values[i]))
+                    if res != -1.0:
+                        return res
+            return -1.0
+
+        return search(start, 1.0)
+
+    return [solve_query(src, dst) for src, dst in queries]`,
       complexity: {
         time: 'O(Q * E!)',
         space: 'O(V)'
@@ -391,6 +578,31 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
 
   return queries.map(([src, dst]) => dfs(src, dst, new Set<string>()));
 }`,
+      pythonCode: `from collections import defaultdict
+
+def calc_equation(equations: list[list[str]], values: list[float], queries: list[list[str]]) -> list[float]:
+    graph: dict[str, dict[str, float]] = defaultdict(dict)
+
+    for (u, v), val in zip(equations, values):
+        graph[u][v] = val
+        graph[v][u] = 1.0 / val
+
+    def dfs(curr: str, target: str, visited: set[str]) -> float:
+        if curr not in graph or target not in graph:
+            return -1.0
+        if curr == target:
+            return 1.0
+        visited.add(curr)
+
+        for neighbor, weight in graph[curr].items():
+            if neighbor not in visited:
+                product = dfs(neighbor, target, visited)
+                if product != -1.0:
+                    return weight * product
+
+        return -1.0
+
+    return [dfs(src, dst, set()) for src, dst in queries]`,
       complexity: {
         time: 'O(Q * (V + E))',
         space: 'O(V + E)'
@@ -428,6 +640,10 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
       '0 <= ai, bi < numCourses',
       'All the pairs prerequisites[i] are unique.'
     ],
+    pitfalls: [
+      'In DFS cycle detection, conflating "currently on recursion stack" with "already fully verified" falsely flags diamond DAGs as cyclic.',
+      'Forgetting that disconnected components can contain cycles while course 0 is acyclic (must iterate over all 0..numCourses-1).'
+    ],
     bruteForce: {
       name: 'Unmemoized Cycle Search from Every Node',
       code: `function canFinishBrute(numCourses: number, prerequisites: number[][]): boolean {
@@ -448,6 +664,28 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def can_finish_brute(num_courses: int, prerequisites: list[list[int]]) -> bool:
+    adj = [[] for _ in range(num_courses)]
+    for c, p in prerequisites:
+        adj[p].append(c)
+
+    for start in range(num_courses):
+        visited = set()
+
+        def has_cycle(curr: int) -> bool:
+            if curr in visited:
+                return True
+            visited.add(curr)
+            for nxt in adj[curr]:
+                if has_cycle(nxt):
+                    return True
+            visited.remove(curr)
+            return False
+
+        if has_cycle(start):
+            return False
+
+    return True`,
       complexity: {
         time: 'O(V * (V + E))',
         space: 'O(V + E)'
@@ -487,6 +725,28 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
 
   return visitedCount === numCourses;
 }`,
+      pythonCode: `from collections import deque
+
+def can_finish(num_courses: int, prerequisites: list[list[int]]) -> bool:
+    in_degree = [0] * num_courses
+    adj = [[] for _ in range(num_courses)]
+
+    for course, pre in prerequisites:
+        adj[pre].append(course)
+        in_degree[course] += 1
+
+    queue = deque(i for i in range(num_courses) if in_degree[i] == 0)
+    visited_count = 0
+
+    while queue:
+        curr = queue.popleft()
+        visited_count += 1
+        for neighbor in adj[curr]:
+            in_degree[neighbor] -= 1
+            if in_degree[neighbor] == 0:
+                queue.append(neighbor)
+
+    return visited_count == num_courses`,
       complexity: {
         time: 'O(V + E)',
         space: 'O(V + E)'
@@ -529,6 +789,11 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
       'ai != bi',
       'All the pairs [ai, bi] are distinct.'
     ],
+    pitfalls: [
+      'Returning the partial order list instead of [] when a cycle leaves len(order) < num_courses.',
+      'Adding edges in the wrong direction ([course, pre] as course -> pre) outputs courses with their dependents before prerequisites.',
+      'Forgetting to reverse the post-order list in 3-color DFS produces a reverse topological ordering.'
+    ],
     bruteForce: {
       name: 'Permutation Permissibility Check',
       code: `function findOrderBrute(numCourses: number, prerequisites: number[][]): number[] {
@@ -551,6 +816,33 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
   }
   return hasCycle ? [] : order.reverse();
 }`,
+      pythonCode: `def find_order_brute(num_courses: int, prerequisites: list[list[int]]) -> list[int]:
+    adj = [[] for _ in range(num_courses)]
+    for c, p in prerequisites:
+        adj[p].append(c)
+
+    visited = [0] * num_courses
+    order = []
+    has_cycle = False
+
+    def dfs(u: int) -> None:
+        nonlocal has_cycle
+        if visited[u] == 1:
+            has_cycle = True
+            return
+        if visited[u] == 2:
+            return
+        visited[u] = 1
+        for v in adj[u]:
+            dfs(v)
+        visited[u] = 2
+        order.append(u)
+
+    for i in range(num_courses):
+        if visited[i] == 0:
+            dfs(i)
+
+    return [] if has_cycle else order[::-1]`,
       complexity: {
         time: 'O(V + E)',
         space: 'O(V + E)'
@@ -590,6 +882,28 @@ export const graphGeneralProblems: LeetCodeProblem[] = [
 
   return order.length === numCourses ? order : [];
 }`,
+      pythonCode: `from collections import deque
+
+def find_order(num_courses: int, prerequisites: list[list[int]]) -> list[int]:
+    in_degree = [0] * num_courses
+    adj = [[] for _ in range(num_courses)]
+
+    for course, pre in prerequisites:
+        adj[pre].append(course)
+        in_degree[course] += 1
+
+    queue = deque(i for i in range(num_courses) if in_degree[i] == 0)
+    order = []
+
+    while queue:
+        curr = queue.popleft()
+        order.append(curr)
+        for neighbor in adj[curr]:
+            in_degree[neighbor] -= 1
+            if in_degree[neighbor] == 0:
+                queue.append(neighbor)
+
+    return order if len(order) == num_courses else []`,
       complexity: {
         time: 'O(V + E)',
         space: 'O(V + E)'

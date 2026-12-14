@@ -42,7 +42,11 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O((m+n) log(m+n))',
         space: 'O(1)'
       },
-      explanation: 'Copy elements from nums2 into the empty trailing slots of nums1, then run a standard library sort.'
+      explanation: 'Copy elements from nums2 into the empty trailing slots of nums1, then run a standard library sort.',
+      pythonCode: `def merge_brute(nums1: list[int], m: int, nums2: list[int], n: int) -> None:
+    for i in range(n):
+        nums1[m + i] = nums2[i]
+    nums1.sort()`
     },
     optimal: {
       name: 'Three-Pointer Reverse Placement',
@@ -68,8 +72,25 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Fill nums1 from the back (largest elements first). Compare nums1[p1] and nums2[p2] and write the larger one to nums1[p]. This never overwrites unread elements of nums1.',
       whyOptimalIsPreferred: 'Linear O(m + n) time and O(1) space with zero element displacement or sorting overhead.',
-      patternInvariant: 'Working backwards from the end of an array allows in-place overwriting without clobbering active data.'
+      patternInvariant: 'Working backwards from the end of an array allows in-place overwriting without clobbering active data.',
+      pythonCode: `def merge(nums1: list[int], m: int, nums2: list[int], n: int) -> None:
+    p1 = m - 1
+    p2 = n - 1
+    p = m + n - 1
+
+    while p2 >= 0:
+        if p1 >= 0 and nums1[p1] > nums2[p2]:
+            nums1[p] = nums1[p1]
+            p1 -= 1
+        else:
+            nums1[p] = nums2[p2]
+            p2 -= 1
+        p -= 1`
     },
+    pitfalls: [
+      'Looping while p1 >= 0 and p2 >= 0 and forgetting to copy remaining elements of nums2 when m == 0 or nums1 elements exhaust first.',
+      'Checking nums1[p1] > nums2[p2] without guarding p1 >= 0 causes negative indexing in Python (wrapping to the end of nums1).'
+    ],
     defaultInputDescription: 'nums1 = [1, 2, 3, 0, 0, 0], m = 3, nums2 = [2, 5, 6], n = 3'
   },
   {
@@ -113,7 +134,15 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N^2)',
         space: 'O(1)'
       },
-      explanation: 'Scans the array and splices elements matching val, which causes quadratic element shifting.'
+      explanation: 'Scans the array and splices elements matching val, which causes quadratic element shifting.',
+      pythonCode: `def remove_element_brute(nums: list[int], val: int) -> int:
+    i = 0
+    while i < len(nums):
+        if nums[i] == val:
+            nums.pop(i)
+        else:
+            i += 1
+    return len(nums)`
     },
     optimal: {
       name: 'Two-Pointer Fast/Slow Runner Filter',
@@ -133,8 +162,19 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Use a slow pointer k to write valid non-val elements and a fast pointer i to scan the array. Only copy nums[i] to nums[k] when nums[i] !== val, running in a single pass.',
       whyOptimalIsPreferred: 'Linear O(N) execution that avoids costly array shifting in strictly constant O(1) space.',
-      patternInvariant: 'In-place filter invariant: slow pointer k tracks the boundary of valid retained elements.'
+      patternInvariant: 'In-place filter invariant: slow pointer k tracks the boundary of valid retained elements.',
+      pythonCode: `def remove_element(nums: list[int], val: int) -> int:
+    k = 0
+    for x in nums:
+        if x != val:
+            nums[k] = x
+            k += 1
+    return k`
     },
+    pitfalls: [
+      'Using a for-loop with pop()/remove() while iterating forward skips the element shifted into the current index.',
+      'Returning len(nums) instead of k in the two-pointer approach, since trailing elements past index k are not truncated.'
+    ],
     defaultInputDescription: 'nums = [3, 2, 2, 3], val = 3'
   },
   {
@@ -174,7 +214,12 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N)',
         space: 'O(N)'
       },
-      explanation: 'Inserts all elements into a Set and writes unique values back, requiring auxiliary memory.'
+      explanation: 'Inserts all elements into a Set and writes unique values back, requiring auxiliary memory.',
+      pythonCode: `def remove_duplicates_brute(nums: list[int]) -> int:
+    unique = sorted(set(nums))
+    for i, val in enumerate(unique):
+        nums[i] = val
+    return len(unique)`
     },
     optimal: {
       name: 'Two-Pointer In-Place Unique Boundary Write',
@@ -197,8 +242,23 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Because array is sorted, duplicates are strictly contiguous. Advance scanner i; whenever nums[i] !== nums[i - 1], copy nums[i] to writeIndex and increment.',
       whyOptimalIsPreferred: 'Preserves sorted order in O(1) extra space with the minimum possible number of writes.',
-      patternInvariant: 'Sorted uniqueness invariant: compare current element to the immediately preceding element to identify transitions.'
+      patternInvariant: 'Sorted uniqueness invariant: compare current element to the immediately preceding element to identify transitions.',
+      pythonCode: `def remove_duplicates(nums: list[int]) -> int:
+    if not nums:
+        return 0
+    write_idx = 1
+
+    for i in range(1, len(nums)):
+        if nums[i] != nums[i - 1]:
+            nums[write_idx] = nums[i]
+            write_idx += 1
+
+    return write_idx`
     },
+    pitfalls: [
+      'Using set(nums) without sorting in Python: Python sets do not preserve sorted order, so list(set(nums)) scrambles elements.',
+      'Initializing write_idx = 0 and starting the loop at index 0 causes nums[i - 1] to read nums[-1] (the last element).'
+    ],
     defaultInputDescription: 'nums = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4]'
   },
   {
@@ -244,7 +304,18 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N)',
         space: 'O(N)'
       },
-      explanation: 'Uses a Hash Map to count occurrences and buffers up to 2 copies per number in an auxiliary array.'
+      explanation: 'Uses a Hash Map to count occurrences and buffers up to 2 copies per number in an auxiliary array.',
+      pythonCode: `def remove_duplicates_ii_brute(nums: list[int]) -> int:
+    counts: dict[int, int] = {}
+    res: list[int] = []
+    for n in nums:
+        c = counts.get(n, 0)
+        if c < 2:
+            counts[n] = c + 1
+            res.append(n)
+    for i, val in enumerate(res):
+        nums[i] = val
+    return len(res)`
     },
     optimal: {
       name: 'Two-Back Lookahead Writer Pointer',
@@ -267,8 +338,23 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Allow write at slow pointer k if nums[i] !== nums[k - 2]. Because the array is sorted, this automatically enforces that no number appears more than twice in the prefix [0..k-1].',
       whyOptimalIsPreferred: 'Solves the at-most-k duplicates problem in O(1) space with a single invariant comparison.',
-      patternInvariant: 'At-most-k duplicates rule: compare current candidate nums[i] against the placed element k positions back nums[write - k].'
+      patternInvariant: 'At-most-k duplicates rule: compare current candidate nums[i] against the placed element k positions back nums[write - k].',
+      pythonCode: `def remove_duplicates_ii(nums: list[int]) -> int:
+    if len(nums) <= 2:
+        return len(nums)
+    k = 2
+
+    for i in range(2, len(nums)):
+        if nums[i] != nums[k - 2]:
+            nums[k] = nums[i]
+            k += 1
+
+    return k`
     },
+    pitfalls: [
+      'Comparing nums[i] != nums[i - 2] instead of nums[k - 2] fails once elements in nums have been overwritten.',
+      'Forgetting the len(nums) <= 2 guard causes out-of-bounds or returning k = 2 on a 1-element array.'
+    ],
     defaultInputDescription: 'nums = [1, 1, 1, 2, 2, 3]'
   },
   {
@@ -310,7 +396,16 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N)',
         space: 'O(N)'
       },
-      explanation: 'Counts frequencies of all elements in a Hash Map until an element exceeds floor(n/2).'
+      explanation: 'Counts frequencies of all elements in a Hash Map until an element exceeds floor(n/2).',
+      pythonCode: `def majority_element_brute(nums: list[int]) -> int:
+    counts: dict[int, int] = {}
+    threshold = len(nums) // 2
+    for n in nums:
+        c = counts.get(n, 0) + 1
+        counts[n] = c
+        if c > threshold:
+            return n
+    return -1`
     },
     optimal: {
       name: 'Boyer-Moore Voting Algorithm',
@@ -333,8 +428,22 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Maintain a candidate and a counter. If counter is 0, assign candidate = num. Increment count when seeing candidate, decrement on any other number. Since the majority element appears more than n/2 times, it is guaranteed to have a positive count balance at the end.',
       whyOptimalIsPreferred: 'Linear O(N) single pass in strictly O(1) space with zero heap allocations.',
-      patternInvariant: 'Boyer-Moore cancellation invariant: pairing differing elements cancels out at most equal counts, leaving the true majority survivor.'
+      patternInvariant: 'Boyer-Moore cancellation invariant: pairing differing elements cancels out at most equal counts, leaving the true majority survivor.',
+      pythonCode: `def majority_element(nums: list[int]) -> int:
+    count = 0
+    candidate = nums[0]
+
+    for num in nums:
+        if count == 0:
+            candidate = num
+        count += 1 if num == candidate else -1
+
+    return candidate`
     },
+    pitfalls: [
+      'Checking count >= threshold instead of count > threshold returns an element appearing exactly n / 2 times on even-length arrays.',
+      'Assuming Boyer-Moore verifies existence: if a majority element were not guaranteed, a second validation pass would be required.'
+    ],
     defaultInputDescription: 'nums = [2, 2, 1, 1, 1, 2, 2]'
   },
   {
@@ -375,7 +484,13 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N)',
         space: 'O(N)'
       },
-      explanation: 'Copies the array and maps each element from index i to (i + k) % n.'
+      explanation: 'Copies the array and maps each element from index i to (i + k) % n.',
+      pythonCode: `def rotate_brute(nums: list[int], k: int) -> None:
+    n = len(nums)
+    k %= n
+    copy = nums[:]
+    for i in range(n):
+        nums[(i + k) % n] = copy[i]`
     },
     optimal: {
       name: 'Triple Reverse In-Place Algorithm',
@@ -407,8 +522,27 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Cyclic shifts decompose into reversals: reverse the whole array, then reverse [0..k-1] to restore order of shifted tail, and reverse [k..n-1] to restore shifted head. Exactly 2N total swaps in O(1) space.',
       whyOptimalIsPreferred: 'In-place O(1) auxiliary memory execution satisfying strict space constraints.',
-      patternInvariant: 'Cyclic shift property: rotate(A, k) = reverse(reverse(A[0..n-1])[0..k-1]) + reverse(reverse(A[0..n-1])[k..n-1]).'
+      patternInvariant: 'Cyclic shift property: rotate(A, k) = reverse(reverse(A[0..n-1])[0..k-1]) + reverse(reverse(A[0..n-1])[k..n-1]).',
+      pythonCode: `def rotate(nums: list[int], k: int) -> None:
+    n = len(nums)
+    k %= n
+    if k == 0:
+        return
+
+    def reverse(left: int, right: int) -> None:
+        while left < right:
+            nums[left], nums[right] = nums[right], nums[left]
+            left += 1
+            right -= 1
+
+    reverse(0, n - 1)
+    reverse(0, k - 1)
+    reverse(k, n - 1)`
     },
+    pitfalls: [
+      'Forgetting k %= n fails when k >= len(nums), slicing or indexing out of bounds during the prefix reversal.',
+      'Reassigning nums = nums[-k:] + nums[:-k] instead of mutating nums[:] in-place leaves the caller’s list unchanged.'
+    ],
     defaultInputDescription: 'nums = [1, 2, 3, 4, 5, 6, 7], k = 3'
   },
   {
@@ -450,7 +584,13 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N^2)',
         space: 'O(1)'
       },
-      explanation: 'Tests every valid pair (i, j) where j > i and finds the maximum positive difference.'
+      explanation: 'Tests every valid pair (i, j) where j > i and finds the maximum positive difference.',
+      pythonCode: `def max_profit_brute(prices: list[int]) -> int:
+    max_p = 0
+    for i in range(len(prices)):
+        for j in range(i + 1, len(prices)):
+            max_p = max(max_p, prices[j] - prices[i])
+    return max_p`
     },
     optimal: {
       name: 'Single-Pass Greedy Minimum Tracking',
@@ -474,8 +614,23 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Maintain running minPrice seen so far. At each day, calculate potential profit price - minPrice and update maxProfit. Complete in a single linear pass.',
       whyOptimalIsPreferred: 'Reduces quadratic O(N^2) search to linear O(N) time with O(1) space.',
-      patternInvariant: 'Prefix minimum tracking: optimal sale today requires buying at the lowest historical price seen prior to today.'
+      patternInvariant: 'Prefix minimum tracking: optimal sale today requires buying at the lowest historical price seen prior to today.',
+      pythonCode: `def max_profit(prices: list[int]) -> int:
+    min_price = float('inf')
+    best_profit = 0
+
+    for price in prices:
+        if price < min_price:
+            min_price = price
+        elif price - min_price > best_profit:
+            best_profit = int(price - min_price)
+
+    return best_profit`
     },
+    pitfalls: [
+      'Trying to track both global min and global max independently fails when the global maximum appears before the global minimum.',
+      'Initializing best_profit negative instead of 0 returns a loss on strictly decreasing price sequences.'
+    ],
     defaultInputDescription: 'prices = [7, 1, 5, 3, 6, 4]'
   },
   {
@@ -526,7 +681,19 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(2^N)',
         space: 'O(N)'
       },
-      explanation: 'Branches on all buy/sell/hold decisions at every day in exponential time.'
+      explanation: 'Branches on all buy/sell/hold decisions at every day in exponential time.',
+      pythonCode: `def max_profit_ii_brute(prices: list[int]) -> int:
+    def dfs(day: int, holding: bool) -> int:
+        if day >= len(prices):
+            return 0
+        skip = dfs(day + 1, holding)
+        if holding:
+            sell = prices[day] + dfs(day + 1, False)
+            return max(skip, sell)
+        buy = -prices[day] + dfs(day + 1, True)
+        return max(skip, buy)
+
+    return dfs(0, False)`
     },
     optimal: {
       name: 'Greedy Valley-to-Peak Accumulation',
@@ -547,8 +714,18 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'With unlimited transactions, every positive daily slope prices[i] - prices[i-1] can be harvested independently. Summing all adjacent gains is mathematically identical to holding across entire upward rallies.',
       whyOptimalIsPreferred: 'Optimal linear O(N) pass with O(1) space capturing all upward price movements.',
-      patternInvariant: 'Telescoping property: a long rally (prices[d] - prices[a]) is equal to sum of daily gains (prices[i] - prices[i - 1]).'
+      patternInvariant: 'Telescoping property: a long rally (prices[d] - prices[a]) is equal to sum of daily gains (prices[i] - prices[i - 1]).',
+      pythonCode: `def max_profit_ii(prices: list[int]) -> int:
+    total_profit = 0
+    for i in range(1, len(prices)):
+        if prices[i] > prices[i - 1]:
+            total_profit += prices[i] - prices[i - 1]
+    return total_profit`
     },
+    pitfalls: [
+      'Overcomplicating with explicit peak/valley state tracking instead of summing every positive daily difference.',
+      'Looping from i = 0 and indexing prices[i - 1], which compares prices[0] against prices[-1].'
+    ],
     defaultInputDescription: 'prices = [7, 1, 5, 3, 6, 4]'
   },
   {
@@ -592,7 +769,17 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(2^N)',
         space: 'O(N)'
       },
-      explanation: 'Recursively explores all jump lengths from each reachable index.'
+      explanation: 'Recursively explores all jump lengths from each reachable index.',
+      pythonCode: `def can_jump_brute(nums: list[int]) -> bool:
+    def check(idx: int) -> bool:
+        if idx >= len(nums) - 1:
+            return True
+        for j in range(nums[idx], 0, -1):
+            if check(idx + j):
+                return True
+        return False
+
+    return check(0)`
     },
     optimal: {
       name: 'Greedy Maximum Reachable Boundary Frontier',
@@ -617,8 +804,23 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Maintain maxReach representing the furthest index reachable. If current index i exceeds maxReach, we cannot proceed further. Otherwise update maxReach = max(maxReach, i + nums[i]).',
       whyOptimalIsPreferred: 'Linear O(N) scan replacing exponential backtracking with constant O(1) state memory.',
-      patternInvariant: 'Reachable boundary monotonicity: if index k is reachable, all indices 0..k are reachable.'
+      patternInvariant: 'Reachable boundary monotonicity: if index k is reachable, all indices 0..k are reachable.',
+      pythonCode: `def can_jump(nums: list[int]) -> bool:
+    max_reach = 0
+
+    for i, jump in enumerate(nums):
+        if i > max_reach:
+            return False
+        max_reach = max(max_reach, i + jump)
+        if max_reach >= len(nums) - 1:
+            return True
+
+    return True`
     },
+    pitfalls: [
+      'Failing to check i > max_reach before updating max_reach, which allows jumping from an unreachable index.',
+      'Treating nums[i] as an exact jump distance instead of a maximum jump length (you can always jump fewer steps).'
+    ],
     defaultInputDescription: 'nums = [2, 3, 1, 1, 4]'
   },
   {
@@ -661,7 +863,15 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N^2)',
         space: 'O(N)'
       },
-      explanation: 'Evaluates minimum jumps from each index backwards using nested loops.'
+      explanation: 'Evaluates minimum jumps from each index backwards using nested loops.',
+      pythonCode: `def jump_brute(nums: list[int]) -> int:
+    n = len(nums)
+    memo = [float('inf')] * n
+    memo[n - 1] = 0
+    for i in range(n - 2, -1, -1):
+        for j in range(1, min(nums[i] + 1, n - i)):
+            memo[i] = min(memo[i], 1 + memo[i + j])
+    return int(memo[0])`
     },
     optimal: {
       name: 'Greedy Implicit BFS Range Extension',
@@ -690,8 +900,26 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Model jump levels as contiguous BFS windows. Track currentEnd (boundary of current jump level) and furthest. When i reaches currentEnd, increment jumps and update currentEnd = furthest.',
       whyOptimalIsPreferred: 'Linear O(N) execution that finds the true shortest path without explicit BFS queue memory.',
-      patternInvariant: 'BFS level windowing: all indices within [currentStart, currentEnd] share the same jump count.'
+      patternInvariant: 'BFS level windowing: all indices within [currentStart, currentEnd] share the same jump count.',
+      pythonCode: `def jump(nums: list[int]) -> int:
+    jumps = 0
+    current_end = 0
+    furthest = 0
+
+    for i in range(len(nums) - 1):
+        furthest = max(furthest, i + nums[i])
+        if i == current_end:
+            jumps += 1
+            current_end = furthest
+            if current_end >= len(nums) - 1:
+                break
+
+    return jumps`
     },
+    pitfalls: [
+      'Iterating up to len(nums) instead of len(nums) - 1 causes an extra jump when current_end already lands on the last index.',
+      'Not handling the single-element array [0]: range(len(nums) - 1) correctly skips the loop and returns 0.'
+    ],
     defaultInputDescription: 'nums = [2, 3, 1, 1, 4]'
   },
   {
@@ -730,7 +958,13 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N log N)',
         space: 'O(1)'
       },
-      explanation: 'Sorts citations descending and finds the largest index where citations[h] > h.'
+      explanation: 'Sorts citations descending and finds the largest index where citations[h] > h.',
+      pythonCode: `def h_index_brute(citations: list[int]) -> int:
+    citations.sort(reverse=True)
+    h = 0
+    while h < len(citations) and citations[h] > h:
+        h += 1
+    return h`
     },
     optimal: {
       name: 'Counting Sort / Bucket Tally (O(N) Time)',
@@ -762,8 +996,29 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Because h-index cannot exceed total papers n, bucket citations into array of size n + 1 (capping values > n at n). Accumulate total papers from n down to 0, returning first i where totalPapers >= i.',
       whyOptimalIsPreferred: 'Linear O(N) runtime by bounding citations to n using counting sort buckets.',
-      patternInvariant: 'H-index upper bound: researcher with n papers cannot have h-index > n; all values > n collapse to bucket n.'
+      patternInvariant: 'H-index upper bound: researcher with n papers cannot have h-index > n; all values > n collapse to bucket n.',
+      pythonCode: `def h_index(citations: list[int]) -> int:
+    n = len(citations)
+    buckets = [0] * (n + 1)
+
+    for c in citations:
+        if c >= n:
+            buckets[n] += 1
+        else:
+            buckets[c] += 1
+
+    total_papers = 0
+    for i in range(n, -1, -1):
+        total_papers += buckets[i]
+        if total_papers >= i:
+            return i
+
+    return 0`
     },
+    pitfalls: [
+      'Using citations[h] >= h instead of citations[h] > h in the 0-indexed descending scan: at index h there are h + 1 papers, so citations[h] must be >= h + 1.',
+      'Allocating buckets of size n instead of n + 1 misses the case where all n papers have >= n citations (h-index == n).'
+    ],
     defaultInputDescription: 'citations = [3, 0, 6, 1, 5]'
   },
   {
@@ -804,7 +1059,27 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'getRandom: O(N), insert/remove: O(1)',
         space: 'O(N)'
       },
-      explanation: 'Uses a Hash Set, but getRandom() converts set to array in O(N) time.'
+      explanation: 'Uses a Hash Set, but getRandom() converts set to array in O(N) time.',
+      pythonCode: `import random
+
+class RandomizedSetBrute:
+    def __init__(self) -> None:
+        self.items: set[int] = set()
+
+    def insert(self, val: int) -> bool:
+        if val in self.items:
+            return False
+        self.items.add(val)
+        return True
+
+    def remove(self, val: int) -> bool:
+        if val not in self.items:
+            return False
+        self.items.remove(val)
+        return True
+
+    def get_random(self) -> int:
+        return random.choice(list(self.items))`
     },
     optimal: {
       name: 'Dynamic Array + Hash Map Tail-Swap Elimination',
@@ -847,8 +1122,39 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Combine a dynamic Array (for O(1) random index access) and a Hash Map (val -> array index for O(1) search). When deleting val, swap it with the last element of the array and pop in O(1).',
       whyOptimalIsPreferred: 'Strictly satisfies O(1) average time complexity for insert, remove, and getRandom simultaneously.',
-      patternInvariant: 'Array tail deletion: swapping target element with last element allows O(1) deletion without array shifting.'
+      patternInvariant: 'Array tail deletion: swapping target element with last element allows O(1) deletion without array shifting.',
+      pythonCode: `import random
+
+class RandomizedSet:
+    def __init__(self) -> None:
+        self.vals: list[int] = []
+        self.pos: dict[int, int] = {}
+
+    def insert(self, val: int) -> bool:
+        if val in self.pos:
+            return False
+        self.pos[val] = len(self.vals)
+        self.vals.append(val)
+        return True
+
+    def remove(self, val: int) -> bool:
+        if val not in self.pos:
+            return False
+        idx = self.pos[val]
+        last_val = self.vals[-1]
+        self.vals[idx] = last_val
+        self.pos[last_val] = idx
+        self.vals.pop()
+        del self.pos[val]
+        return True
+
+    def get_random(self) -> int:
+        return random.choice(self.vals)`
     },
+    pitfalls: [
+      'Deleting self.pos[val] before updating self.pos[last_val] = idx fails if val is the last element (idx == len(vals) - 1), re-inserting the removed key into the dict.',
+      'Using list.pop(idx) instead of swapping with the tail element degrades remove() to O(N) and invalidates stored indices.'
+    ],
     defaultInputDescription: 'insert(1), remove(2), insert(2), getRandom(), remove(1), getRandom()'
   },
   {
@@ -891,7 +1197,16 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N^2)',
         space: 'O(1) extra'
       },
-      explanation: 'Computes product of all other elements using an inner loop for each index.'
+      explanation: 'Computes product of all other elements using an inner loop for each index.',
+      pythonCode: `def product_except_self_brute(nums: list[int]) -> list[int]:
+    res = []
+    for i in range(len(nums)):
+        prod = 1
+        for j in range(len(nums)):
+            if i != j:
+                prod *= nums[j]
+        res.append(prod)
+    return res`
     },
     optimal: {
       name: 'Prefix and Suffix Running Passes (O(1) Extra Space)',
@@ -920,8 +1235,25 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Store prefix products in result array in forward pass. In backward pass, multiply result[i] by running suffix product. Solves without division in O(1) auxiliary memory.',
       whyOptimalIsPreferred: 'Linear O(N) execution that avoids division entirely and requires no auxiliary prefix/suffix arrays.',
-      patternInvariant: 'Array decomposition invariant: product except self is prefixProduct[i - 1] * suffixProduct[i + 1].'
+      patternInvariant: 'Array decomposition invariant: product except self is prefixProduct[i - 1] * suffixProduct[i + 1].',
+      pythonCode: `def product_except_self(nums: list[int]) -> list[int]:
+    n = len(nums)
+    result = [1] * n
+
+    for i in range(1, n):
+        result[i] = result[i - 1] * nums[i - 1]
+
+    suffix = 1
+    for i in range(n - 1, -1, -1):
+        result[i] *= suffix
+        suffix *= nums[i]
+
+    return result`
     },
+    pitfalls: [
+      'Using total_product // nums[i] breaks when nums contains one or more zeros (ZeroDivisionError or wrong values for non-zero indices).',
+      'Updating suffix *= nums[i] before multiplying result[i] *= suffix includes nums[i] itself in its own output.'
+    ],
     defaultInputDescription: 'nums = [1, 2, 3, 4]'
   },
   {
@@ -968,7 +1300,22 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N^2)',
         space: 'O(1)'
       },
-      explanation: 'Simulates traversing the full circular route starting from each station.'
+      explanation: 'Simulates traversing the full circular route starting from each station.',
+      pythonCode: `def can_complete_circuit_brute(gas: list[int], cost: list[int]) -> int:
+    n = len(gas)
+    for start in range(n):
+        tank = 0
+        count = 0
+        i = start
+        while count < n:
+            tank += gas[i] - cost[i]
+            if tank < 0:
+                break
+            i = (i + 1) % n
+            count += 1
+        if count == n:
+            return start
+    return -1`
     },
     optimal: {
       name: 'Single-Pass Greedy Deficit Reset',
@@ -997,8 +1344,27 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'If total gas < total cost, completion is mathematically impossible. If tank drops below 0 at station i, no station between startStation and i can reach i + 1; reset startStation to i + 1 in a single linear pass.',
       whyOptimalIsPreferred: 'Linear O(N) single-pass execution in O(1) space, proving uniqueness of the starting point.',
-      patternInvariant: 'Cumulative deficit property: if path A to B fails at B, every station between A and B will also fail at or before B.'
+      patternInvariant: 'Cumulative deficit property: if path A to B fails at B, every station between A and B will also fail at or before B.',
+      pythonCode: `def can_complete_circuit(gas: list[int], cost: list[int]) -> int:
+    total_tank = 0
+    current_tank = 0
+    start_station = 0
+
+    for i in range(len(gas)):
+        net = gas[i] - cost[i]
+        total_tank += net
+        current_tank += net
+
+        if current_tank < 0:
+            start_station = i + 1
+            current_tank = 0
+
+    return start_station if total_tank >= 0 else -1`
     },
+    pitfalls: [
+      'Forgetting to check total_tank >= 0 at the end returns a candidate start_station even when total gas is less than total cost.',
+      'Advancing start_station by 1 instead of jumping to i + 1 drops the linear guarantee and misses that all stations in [start_station..i] also fail.'
+    ],
     defaultInputDescription: 'gas = [1, 2, 3, 4, 5], cost = [3, 4, 5, 1, 2]'
   },
   {
@@ -1051,7 +1417,21 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N^2)',
         space: 'O(N)'
       },
-      explanation: 'Repeatedly sweeps across the array adjusting candies until no neighbor violates rating constraints.'
+      explanation: 'Repeatedly sweeps across the array adjusting candies until no neighbor violates rating constraints.',
+      pythonCode: `def candy_brute(ratings: list[int]) -> int:
+    n = len(ratings)
+    candies = [1] * n
+    changed = True
+    while changed:
+        changed = False
+        for i in range(n):
+            if i > 0 and ratings[i] > ratings[i - 1] and candies[i] <= candies[i - 1]:
+                candies[i] = candies[i - 1] + 1
+                changed = True
+            if i < n - 1 and ratings[i] > ratings[i + 1] and candies[i] <= candies[i + 1]:
+                candies[i] = candies[i + 1] + 1
+                changed = True
+    return sum(candies)`
     },
     optimal: {
       name: 'Two-Pass Bidirectional Greedy Sweeps',
@@ -1081,8 +1461,25 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Decouple bidirectional neighbor constraints into two passes: left-to-right pass ensures higher rating than left gets more candies. Right-to-left pass ensures higher rating than right gets more, taking max(candies[i], candies[i + 1] + 1).',
       whyOptimalIsPreferred: 'Linear O(N) execution that resolves bidirectional constraints without multiple relaxation passes.',
-      patternInvariant: 'Constraint decoupling: decompose simultaneous left-and-right neighbor dependencies into two monotonic independent sweeps.'
+      patternInvariant: 'Constraint decoupling: decompose simultaneous left-and-right neighbor dependencies into two monotonic independent sweeps.',
+      pythonCode: `def candy(ratings: list[int]) -> int:
+    n = len(ratings)
+    candies = [1] * n
+
+    for i in range(1, n):
+        if ratings[i] > ratings[i - 1]:
+            candies[i] = candies[i - 1] + 1
+
+    for i in range(n - 2, -1, -1):
+        if ratings[i] > ratings[i + 1]:
+            candies[i] = max(candies[i], candies[i + 1] + 1)
+
+    return sum(candies)`
     },
+    pitfalls: [
+      'Overwriting candies[i] = candies[i + 1] + 1 on the right-to-left pass instead of taking max(candies[i], candies[i + 1] + 1) breaks the left-neighbor constraint.',
+      'Giving more candies when ratings are equal (ratings[i] >= ratings[i - 1]): equal ratings do not require equal or extra candies.'
+    ],
     defaultInputDescription: 'ratings = [1, 0, 2]'
   },
   {
@@ -1125,7 +1522,14 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N^2)',
         space: 'O(1)'
       },
-      explanation: 'For each bar i, scans all bars to the left and right to find ceiling boundaries.'
+      explanation: 'For each bar i, scans all bars to the left and right to find ceiling boundaries.',
+      pythonCode: `def trap_brute(height: list[int]) -> int:
+    water = 0
+    for i in range(len(height)):
+        l_max = max(height[: i + 1])
+        r_max = max(height[i:])
+        water += min(l_max, r_max) - height[i]
+    return water`
     },
     optimal: {
       name: 'Converging Two Pointers with Bounding Wall Ceilings',
@@ -1164,8 +1568,36 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Maintain left and right pointers with leftMax and rightMax. Water level is governed by the smaller boundary. Advance the pointer with the smaller height, accumulating trapped water directly in O(1) space.',
       whyOptimalIsPreferred: 'Linear O(N) execution that eliminates prefix/suffix arrays to run in strict O(1) extra space.',
-      patternInvariant: 'Water ceiling invariant: water trapped at index i is strictly bounded by min(leftMax, rightMax) - height[i].'
+      patternInvariant: 'Water ceiling invariant: water trapped at index i is strictly bounded by min(leftMax, rightMax) - height[i].',
+      pythonCode: `def trap(height: list[int]) -> int:
+    if not height:
+        return 0
+
+    left, right = 0, len(height) - 1
+    left_max = 0
+    right_max = 0
+    trapped_water = 0
+
+    while left < right:
+        if height[left] < height[right]:
+            if height[left] >= left_max:
+                left_max = height[left]
+            else:
+                trapped_water += left_max - height[left]
+            left += 1
+        else:
+            if height[right] >= right_max:
+                right_max = height[right]
+            else:
+                trapped_water += right_max - height[right]
+            right -= 1
+
+    return trapped_water`
     },
+    pitfalls: [
+      'Advancing the taller side instead of the shorter side invalidates the guarantee that min(left_max, right_max) equals the current side’s max.',
+      'Forgetting to clamp trapped water at 0 (or update left_max/right_max before subtracting) can subtract negative values on rising peaks.'
+    ],
     defaultInputDescription: 'height = [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]'
   },
   {
@@ -1222,7 +1654,22 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N)',
         space: 'O(1)'
       },
-      explanation: 'Checks 2-character subtractive substrings before falling back to 1-character numeral lookups.'
+      explanation: 'Checks 2-character subtractive substrings before falling back to 1-character numeral lookups.',
+      pythonCode: `def roman_to_int_brute(s: str) -> int:
+    table = {
+        'IV': 4, 'IX': 9, 'XL': 40, 'XC': 90, 'CD': 400, 'CM': 900,
+        'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000,
+    }
+    total = 0
+    i = 0
+    while i < len(s):
+        if i + 1 < len(s) and s[i : i + 2] in table:
+            total += table[s[i : i + 2]]
+            i += 2
+        else:
+            total += table[s[i]]
+            i += 1
+    return total`
     },
     optimal: {
       name: 'Single Forward Scan with Subtractive Lookahead',
@@ -1251,8 +1698,26 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Compare current symbol with next symbol: if current value < next value, subtract it; otherwise add it. Linear single pass in O(1) space.',
       whyOptimalIsPreferred: 'Direct arithmetic evaluation that avoids substring allocations or multi-character lookup tables.',
-      patternInvariant: 'Roman subtractive rule: if value(s[i]) < value(s[i+1]), subtract; otherwise add.'
+      patternInvariant: 'Roman subtractive rule: if value(s[i]) < value(s[i+1]), subtract; otherwise add.',
+      pythonCode: `def roman_to_int(s: str) -> int:
+    values = {
+        'I': 1, 'V': 5, 'X': 10, 'L': 50,
+        'C': 100, 'D': 500, 'M': 1000,
+    }
+    total = 0
+    for i, ch in enumerate(s):
+        curr_val = values[ch]
+        next_val = values[s[i + 1]] if i + 1 < len(s) else 0
+        if curr_val < next_val:
+            total -= curr_val
+        else:
+            total += curr_val
+    return total`
     },
+    pitfalls: [
+      'Indexing s[i + 1] at the last character without a bounds check raises IndexError in Python.',
+      'Advancing the loop index by 2 when subtracting curr_val double-skips characters (unlike the explicit 2-char pair lookup).'
+    ],
     defaultInputDescription: 's = "MCMXCIV"'
   },
   {
@@ -1301,7 +1766,18 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(1)',
         space: 'O(1)'
       },
-      explanation: 'Hardcodes lookup tables for thousands, hundreds, tens, and units place values.'
+      explanation: 'Hardcodes lookup tables for thousands, hundreds, tens, and units place values.',
+      pythonCode: `def int_to_roman_brute(num: int) -> str:
+    M = ['', 'M', 'MM', 'MMM']
+    C = ['', 'C', 'CC', 'CCC', 'CD', 'D', 'DC', 'DCC', 'DCCC', 'CM']
+    X = ['', 'X', 'XX', 'XXX', 'XL', 'L', 'LX', 'LXX', 'LXXX', 'XC']
+    I = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
+    return (
+        M[num // 1000]
+        + C[(num % 1000) // 100]
+        + X[(num % 100) // 10]
+        + I[num % 10]
+    )`
     },
     optimal: {
       name: 'Greedy Value-Symbol Table Subtraction',
@@ -1328,8 +1804,24 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Iterate through standard Roman numeral values in descending order. Greedily subtract the largest possible denomination and append its symbol to the result.',
       whyOptimalIsPreferred: 'Compact, clean greedy design naturally handling subtractive values without large multi-dimensional lookup tables.',
-      patternInvariant: 'Greedy base representation: always extract the largest available Roman denomination first.'
+      patternInvariant: 'Greedy base representation: always extract the largest available Roman denomination first.',
+      pythonCode: `def int_to_roman(num: int) -> str:
+    table = [
+        (1000, 'M'), (900, 'CM'), (500, 'D'), (400, 'CD'),
+        (100, 'C'), (90, 'XC'), (50, 'L'), (40, 'XL'),
+        (10, 'X'), (9, 'IX'), (5, 'V'), (4, 'IV'), (1, 'I'),
+    ]
+    result: list[str] = []
+    for value, symbol in table:
+        while num >= value:
+            result.append(symbol)
+            num -= value
+    return ''.join(result)`
     },
+    pitfalls: [
+      'Using an unordered dict or forgetting the 6 subtractive pairs (900, 400, 90, 40, 9, 4) produces invalid strings like "IIII" or "VIV".',
+      'Using if instead of while for denominations like 1000, 100, 10, 1 emits only a single "M", "C", "X", or "I".'
+    ],
     defaultInputDescription: 'num = 1994'
   },
   {
@@ -1372,7 +1864,10 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N)',
         space: 'O(N)'
       },
-      explanation: 'Trims trailing whitespace, splits on whitespace regex, and returns the length of the last word.'
+      explanation: 'Trims trailing whitespace, splits on whitespace regex, and returns the length of the last word.',
+      pythonCode: `def length_of_last_word_brute(s: str) -> int:
+    words = s.strip().split()
+    return len(words[-1])`
     },
     optimal: {
       name: 'Backward Two-Phase Pointer Scan',
@@ -1399,8 +1894,24 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Scan backward from the end of string. Skip trailing whitespace, then count consecutive non-space characters until encountering whitespace or string start. Aborts as soon as the last word ends.',
       whyOptimalIsPreferred: 'Avoids tokenizing the entire string into arrays, operating in O(1) space with early termination.',
-      patternInvariant: 'Backward scanning invariant: the last word is the first sequence of non-spaces encountered from the right.'
+      patternInvariant: 'Backward scanning invariant: the last word is the first sequence of non-spaces encountered from the right.',
+      pythonCode: `def length_of_last_word(s: str) -> int:
+    i = len(s) - 1
+    length = 0
+
+    while i >= 0 and s[i] == ' ':
+        i -= 1
+
+    while i >= 0 and s[i] != ' ':
+        length += 1
+        i -= 1
+
+    return length`
     },
+    pitfalls: [
+      'Forgetting to skip trailing spaces before counting returns 0 on inputs like "   fly me   to   the moon  ".',
+      'Using s.split(" ") instead of s.split() leaves empty strings at the end when trailing spaces exist.'
+    ],
     defaultInputDescription: 's = "   fly me   to   the moon  "'
   },
   {
@@ -1444,7 +1955,17 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(S) where S is sum of characters',
         space: 'O(1)'
       },
-      explanation: 'Iteratively shrinks prefix against each string in sequence.'
+      explanation: 'Iteratively shrinks prefix against each string in sequence.',
+      pythonCode: `def longest_common_prefix_brute(strs: list[str]) -> str:
+    if not strs:
+        return ''
+    prefix = strs[0]
+    for s in strs[1:]:
+        while not s.startswith(prefix):
+            prefix = prefix[:-1]
+            if not prefix:
+                return ''
+    return prefix`
     },
     optimal: {
       name: 'Vertical Column Character Scanning',
@@ -1468,8 +1989,22 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Inspect column c across all strings. If any string is shorter than c or has a differing character, return strs[0][0..c] immediately.',
       whyOptimalIsPreferred: 'Vertical scanning fails fast as soon as the first mismatch column is encountered without inspecting subsequent characters.',
-      patternInvariant: 'Vertical alignment: index c is part of the common prefix iff every string has length > c and strs[i][c] == strs[0][c].'
+      patternInvariant: 'Vertical alignment: index c is part of the common prefix iff every string has length > c and strs[i][c] == strs[0][c].',
+      pythonCode: `def longest_common_prefix(strs: list[str]) -> str:
+    if not strs:
+        return ''
+
+    for c, ch in enumerate(strs[0]):
+        for s in strs[1:]:
+            if c >= len(s) or s[c] != ch:
+                return strs[0][:c]
+
+    return strs[0]`
     },
+    pitfalls: [
+      'Checking s[c] != ch before checking c >= len(s) raises IndexError when a later string is shorter than strs[0].',
+      'Returning "" after the loop instead of strs[0] fails when all strings match strs[0] completely (including single-element inputs).'
+    ],
     defaultInputDescription: 'strs = ["flower", "flow", "flight"]'
   },
   {
@@ -1510,7 +2045,9 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N)',
         space: 'O(N)'
       },
-      explanation: 'Splits on regex whitespace, reverses the word array, and joins with spaces.'
+      explanation: 'Splits on regex whitespace, reverses the word array, and joins with spaces.',
+      pythonCode: `def reverse_words_brute(s: str) -> str:
+    return ' '.join(s.strip().split()[::-1])`
     },
     optimal: {
       name: 'Backward Two-Pointer Word Slicing',
@@ -1543,8 +2080,30 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Use two pointers scanning from the back. Skip spaces, isolate word boundaries [left + 1, right], push word to result, and join with a single space.',
       whyOptimalIsPreferred: 'Linear O(N) execution that avoids regular expression engine overhead and multiple full-string duplicate allocations.',
-      patternInvariant: 'Backward two-pointer boundary: right marks word end and left marks word start when reading in reverse.'
+      patternInvariant: 'Backward two-pointer boundary: right marks word end and left marks word start when reading in reverse.',
+      pythonCode: `def reverse_words(s: str) -> str:
+    right = len(s) - 1
+    result: list[str] = []
+
+    while right >= 0:
+        while right >= 0 and s[right] == ' ':
+            right -= 1
+        if right < 0:
+            break
+
+        left = right
+        while left >= 0 and s[left] != ' ':
+            left -= 1
+
+        result.append(s[left + 1 : right + 1])
+        right = left
+
+    return ' '.join(result)`
     },
+    pitfalls: [
+      'Using s.split(" ") leaves empty tokens from leading, trailing, or consecutive spaces, producing extra spaces in the output.',
+      'Off-by-one slice bounds s[left : right + 1] instead of s[left + 1 : right + 1] includes the delimiter space before the word.'
+    ],
     defaultInputDescription: 's = "the sky is blue"'
   },
   {
@@ -1597,7 +2156,23 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(numRows * N)',
         space: 'O(numRows * N)'
       },
-      explanation: 'Allocates a full 2D matrix of size numRows * N and writes characters into diagonal coordinates.'
+      explanation: 'Allocates a full 2D matrix of size numRows * N and writes characters into diagonal coordinates.',
+      pythonCode: `def convert_brute(s: str, num_rows: int) -> str:
+    if num_rows == 1 or num_rows >= len(s):
+        return s
+    grid = [[''] * len(s) for _ in range(num_rows)]
+    r, c = 0, 0
+    going_down = False
+    for ch in s:
+        grid[r][c] = ch
+        if r == 0 or r == num_rows - 1:
+            going_down = not going_down
+        if going_down:
+            r += 1
+        else:
+            r -= 1
+            c += 1
+    return ''.join(cell for row in grid for cell in row if cell)`
     },
     optimal: {
       name: 'Row-Bouncing String Buckets Accumulator',
@@ -1625,8 +2200,27 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Simulate the zigzag path by maintaining numRows string builders. A direction flag goingDown flips whenever currentRow reaches 0 or numRows - 1, distributing each character to its target row in O(1) time.',
       whyOptimalIsPreferred: 'Linear O(N) execution that avoids allocating empty 2D matrix cells.',
-      patternInvariant: 'Bouncing index motion: pointer oscillates continuously between 0 and numRows - 1.'
+      patternInvariant: 'Bouncing index motion: pointer oscillates continuously between 0 and numRows - 1.',
+      pythonCode: `def convert(s: str, num_rows: int) -> str:
+    if num_rows == 1 or num_rows >= len(s):
+        return s
+
+    rows = ['' for _ in range(num_rows)]
+    current_row = 0
+    going_down = False
+
+    for ch in s:
+        rows[current_row] += ch
+        if current_row == 0 or current_row == num_rows - 1:
+            going_down = not going_down
+        current_row += 1 if going_down else -1
+
+    return ''.join(rows)`
     },
+    pitfalls: [
+      'Omitting the num_rows == 1 guard causes current_row to step to +1 or -1 and raise IndexError.',
+      'Initializing going_down = True at row 0 and flipping at row 0 immediately reverses it to False before moving downward.'
+    ],
     defaultInputDescription: 's = "PAYPALISHIRING", numRows = 3'
   },
   {
@@ -1666,7 +2260,13 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O((N - M + 1) * M)',
         space: 'O(1)'
       },
-      explanation: 'Tests every candidate substring of length M in haystack.'
+      explanation: 'Tests every candidate substring of length M in haystack.',
+      pythonCode: `def str_str_brute(haystack: str, needle: str) -> int:
+    m = len(needle)
+    for i in range(len(haystack) - m + 1):
+        if haystack[i : i + m] == needle:
+            return i
+    return -1`
     },
     optimal: {
       name: 'Knuth-Morris-Pratt (KMP) Prefix Function (O(N + M))',
@@ -1720,8 +2320,46 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Precompute the LPS table for needle in O(M). When a mismatch occurs, use the LPS table to skip redundant comparisons without ever backtracking the haystack pointer h, achieving linear O(N + M) worst-case performance.',
       whyOptimalIsPreferred: 'Linear time O(N + M) matching that never backtracks haystack pointer, avoiding worst-case O(N * M) performance.',
-      patternInvariant: 'KMP prefix table invariant: when mismatch occurs, lps[n - 1] specifies the longest prefix that is already verified to match.'
+      patternInvariant: 'KMP prefix table invariant: when mismatch occurs, lps[n - 1] specifies the longest prefix that is already verified to match.',
+      pythonCode: `def str_str(haystack: str, needle: str) -> int:
+    if not needle:
+        return 0
+    if len(haystack) < len(needle):
+        return -1
+
+    lps = [0] * len(needle)
+    length = 0
+    i = 1
+    while i < len(needle):
+        if needle[i] == needle[length]:
+            length += 1
+            lps[i] = length
+            i += 1
+        elif length != 0:
+            length = lps[length - 1]
+        else:
+            lps[i] = 0
+            i += 1
+
+    h = 0
+    n = 0
+    while h < len(haystack):
+        if haystack[h] == needle[n]:
+            h += 1
+            n += 1
+            if n == len(needle):
+                return h - n
+        elif n != 0:
+            n = lps[n - 1]
+        else:
+            h += 1
+
+    return -1`
     },
+    pitfalls: [
+      'Incrementing h or i on mismatch when n != 0 / length != 0 skips valid fallback alignments.',
+      'Using range(len(haystack) - m) instead of range(len(haystack) - m + 1) in brute force misses a match at the exact end of haystack.'
+    ],
     defaultInputDescription: 'haystack = "sadbutsad", needle = "sad"'
   },
   {
@@ -1788,7 +2426,39 @@ export const arrayStringProblems: LeetCodeProblem[] = [
         time: 'O(N)',
         space: 'O(N)'
       },
-      explanation: 'Packs words into lines and formats spaces using modulo arithmetic.'
+      explanation: 'Packs words into lines and formats spaces using modulo arithmetic.',
+      pythonCode: `def full_justify_brute(words: list[str], max_width: int) -> list[str]:
+    lines: list[list[str]] = []
+    cur: list[str] = []
+    cur_len = 0
+    for w in words:
+        if cur_len + len(w) + len(cur) > max_width:
+            lines.append(cur)
+            cur = [w]
+            cur_len = len(w)
+        else:
+            cur.append(w)
+            cur_len += len(w)
+    if cur:
+        lines.append(cur)
+
+    out: list[str] = []
+    for idx, line_words in enumerate(lines):
+        if idx == len(lines) - 1 or len(line_words) == 1:
+            s = ' '.join(line_words)
+            out.append(s + ' ' * (max_width - len(s)))
+        else:
+            total_w = sum(len(w) for w in line_words)
+            total_sp = max_width - total_w
+            gaps = len(line_words) - 1
+            base, extra = divmod(total_sp, gaps)
+            parts = []
+            for i, w in enumerate(line_words):
+                parts.append(w)
+                if i < gaps:
+                    parts.append(' ' * (base + (1 if i < extra else 0)))
+            out.append(''.join(parts))
+    return out`
     },
     optimal: {
       name: 'Deterministic Typesetting Line Formatting',
@@ -1843,8 +2513,49 @@ export const arrayStringProblems: LeetCodeProblem[] = [
       },
       explanation: 'Two-pointer greedy line packer. For each line, determine words [i..j-1] that fit. If last line or single word, left-justify. Otherwise, distribute totalSpaces across gaps = numWords - 1, allocating baseSpace + (k < extraSpaces ? 1 : 0) spaces.',
       whyOptimalIsPreferred: 'Linear single-pass typesetting complying with all strict formatting and spacing distribution constraints.',
-      patternInvariant: 'Space distribution formula: totalSpaces = maxWidth - charSum; gaps = count - 1; base = floor(totalSpaces / gaps); extra = totalSpaces % gaps.'
+      patternInvariant: 'Space distribution formula: totalSpaces = maxWidth - charSum; gaps = count - 1; base = floor(totalSpaces / gaps); extra = totalSpaces % gaps.',
+      pythonCode: `def full_justify(words: list[str], max_width: int) -> list[str]:
+    result: list[str] = []
+    i = 0
+
+    while i < len(words):
+        line_length = len(words[i])
+        j = i + 1
+
+        while j < len(words) and line_length + 1 + len(words[j]) <= max_width:
+            line_length += 1 + len(words[j])
+            j += 1
+
+        num_words = j - i
+        is_last_line = j == len(words)
+
+        if num_words == 1 or is_last_line:
+            line = ' '.join(words[i:j])
+            line += ' ' * (max_width - len(line))
+            result.append(line)
+        else:
+            total_word_chars = sum(len(w) for w in words[i:j])
+            total_spaces = max_width - total_word_chars
+            gaps = num_words - 1
+            base_space, extra_spaces = divmod(total_spaces, gaps)
+
+            parts: list[str] = []
+            for k in range(gaps):
+                parts.append(words[i + k])
+                spaces_to_add = base_space + (1 if k < extra_spaces else 0)
+                parts.append(' ' * spaces_to_add)
+            parts.append(words[i + gaps])
+            result.append(''.join(parts))
+
+        i = j
+
+    return result`
     },
+    pitfalls: [
+      'Dividing by gaps == 0 when a line contains only one word instead of handling single-word lines via left-justification.',
+      'Full-justifying the last line instead of left-justifying it with single spaces between words and trailing padding on the right.',
+      'Forgetting the mandatory 1-space separator between words when greedily packing words into a line.'
+    ],
     defaultInputDescription: 'words = ["This", "is", "an", "example", "of", "text", "justification."], maxWidth = 16'
   }
 ];

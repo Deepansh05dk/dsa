@@ -25,6 +25,10 @@ export const divideAndConquerProblems: LeetCodeProblem[] = [
       '-10^4 <= nums[i] <= 10^4',
       'nums is sorted in a strictly increasing order.'
     ],
+    pitfalls: [
+      'Slicing nums on each recursive call allocates O(N log N) extra space instead of passing left and right index bounds.',
+      'Using base case left >= right instead of left > right drops single-element leaf ranges.'
+    ],
     bruteForce: {
       name: 'Sequential Insertion without Balance',
       code: `function sortedArrayToBSTBrute(nums: number[]): any {
@@ -38,6 +42,20 @@ export const divideAndConquerProblems: LeetCodeProblem[] = [
   for (const n of nums) root = insert(root, n);
   return root;
 }`,
+      pythonCode: `def sorted_array_to_bst_brute(nums: list[int]):
+    def insert(root, val: int):
+        if not root:
+            return TreeNode(val)
+        if val < root.val:
+            root.left = insert(root.left, val)
+        else:
+            root.right = insert(root.right, val)
+        return root
+
+    root = None
+    for n in nums:
+        root = insert(root, n)
+    return root`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -62,6 +80,18 @@ export const divideAndConquerProblems: LeetCodeProblem[] = [
 
   return build(0, nums.length - 1);
 }`,
+      pythonCode: `def sorted_array_to_bst(nums: list[int]):
+    def build(left: int, right: int):
+        if left > right:
+            return None
+
+        mid = (left + right) // 2
+        node = TreeNode(nums[mid])
+        node.left = build(left, mid - 1)
+        node.right = build(mid + 1, right)
+        return node
+
+    return build(0, len(nums) - 1)`,
       complexity: {
         time: 'O(N)',
         space: 'O(log N) call stack'
@@ -98,6 +128,11 @@ export const divideAndConquerProblems: LeetCodeProblem[] = [
       'The number of nodes in the list is in the range [0, 5 * 10^4].',
       '-10^5 <= Node.val <= 10^5'
     ],
+    pitfalls: [
+      'Using slow = head, fast = head without tracking prev causes infinite recursion on 2-node lists because left retains both nodes.',
+      'Forgetting to set prev.next = None before recursing leaves the first half linked into the second half.',
+      'Missing the base case if not head or not head.next leads to infinite splitting or AttributeError.'
+    ],
     bruteForce: {
       name: 'Collect Values in Array, Sort and Rebuild',
       code: `function sortListBrute(head: any): any {
@@ -109,6 +144,18 @@ export const divideAndConquerProblems: LeetCodeProblem[] = [
   for (const v of vals) { curr.val = v; curr = curr.next; }
   return head;
 }`,
+      pythonCode: `def sort_list_brute(head):
+    vals = []
+    curr = head
+    while curr:
+        vals.append(curr.val)
+        curr = curr.next
+    vals.sort()
+    curr = head
+    for v in vals:
+        curr.val = v
+        curr = curr.next
+    return head`,
       complexity: {
         time: 'O(N log N)',
         space: 'O(N)'
@@ -155,6 +202,38 @@ export const divideAndConquerProblems: LeetCodeProblem[] = [
 
   return dummy.next;
 }`,
+      pythonCode: `def sort_list(head):
+    if not head or not head.next:
+        return head
+
+    prev = None
+    slow = head
+    fast = head
+    while fast and fast.next:
+        prev = slow
+        slow = slow.next
+        fast = fast.next.next
+
+    prev.next = None  # Sever the link
+
+    left = sort_list(head)
+    right = sort_list(slow)
+
+    dummy = ListNode(0)
+    tail = dummy
+    l, r = left, right
+
+    while l and r:
+        if l.val <= r.val:
+            tail.next = l
+            l = l.next
+        else:
+            tail.next = r
+            r = r.next
+        tail = tail.next
+
+    tail.next = l if l else r
+    return dummy.next`,
       complexity: {
         time: 'O(N log N)',
         space: 'O(log N) recursion stack'
@@ -187,6 +266,10 @@ export const divideAndConquerProblems: LeetCodeProblem[] = [
       'n == grid.length == grid[i].length',
       'n == 2^x where 0 <= x <= 6'
     ],
+    pitfalls: [
+      'Merging four quadrants when their val fields match without verifying all four are isLeaf collapses mixed internal subtrees.',
+      'Swapping the row/column offsets for topRight (r, c + half) and bottomLeft (r + half, c) transposes the quad tree.'
+    ],
     bruteForce: {
       name: 'Exhaustive Region Cell Scan at Every Level',
       code: `class _QuadNode {
@@ -215,6 +298,38 @@ function constructBrute(grid: number[][]): any {
   }
   return build(0, 0, grid.length);
 }`,
+      pythonCode: `class QuadNodeBrute:
+    def __init__(self, val: bool, isLeaf: bool, topLeft=None, topRight=None, bottomLeft=None, bottomRight=None):
+        self.val = val
+        self.isLeaf = isLeaf
+        self.topLeft = topLeft
+        self.topRight = topRight
+        self.bottomLeft = bottomLeft
+        self.bottomRight = bottomRight
+
+
+def construct_brute(grid: list[list[int]]) -> QuadNodeBrute:
+    def build(r: int, c: int, size: int) -> QuadNodeBrute:
+        v = grid[r][c]
+        same = all(
+            grid[i][j] == v
+            for i in range(r, r + size)
+            for j in range(c, c + size)
+        )
+        if same:
+            return QuadNodeBrute(v == 1, True)
+
+        half = size // 2
+        return QuadNodeBrute(
+            True,
+            False,
+            build(r, c, half),
+            build(r, c + half, half),
+            build(r + half, c, half),
+            build(r + half, c + half, half),
+        )
+
+    return build(0, 0, len(grid))`,
       complexity: {
         time: 'O(N^2 log N)',
         space: 'O(log N)'
@@ -264,6 +379,33 @@ function construct(grid: number[][]): QuadNode {
 
   return build(0, 0, grid.length);
 }`,
+      pythonCode: `class QuadNode:
+    def __init__(self, val: bool, isLeaf: bool, topLeft=None, topRight=None, bottomLeft=None, bottomRight=None):
+        self.val = val
+        self.isLeaf = isLeaf
+        self.topLeft = topLeft
+        self.topRight = topRight
+        self.bottomLeft = bottomLeft
+        self.bottomRight = bottomRight
+
+
+def construct(grid: list[list[int]]) -> QuadNode:
+    def build(r: int, c: int, size: int) -> QuadNode:
+        if size == 1:
+            return QuadNode(grid[r][c] == 1, True)
+
+        half = size // 2
+        tl = build(r, c, half)
+        tr = build(r, c + half, half)
+        bl = build(r + half, c, half)
+        br = build(r + half, c + half, half)
+
+        if tl.isLeaf and tr.isLeaf and bl.isLeaf and br.isLeaf and tl.val == tr.val == bl.val == br.val:
+            return QuadNode(tl.val, True)
+
+        return QuadNode(True, False, tl, tr, bl, br)
+
+    return build(0, 0, len(grid))`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(log N)'
@@ -305,6 +447,10 @@ function construct(grid: number[][]): QuadNode {
       'lists[i] is sorted in ascending order.',
       'The sum of lists[i].length will not exceed 10^4.'
     ],
+    pitfalls: [
+      'Not returning None early when lists is empty causes IndexError on lists[0].',
+      'In pairwise merging, advancing i by interval instead of interval * 2 re-merges already-combined lists and degrades to O(k * N).'
+    ],
     bruteForce: {
       name: 'Sequential One-by-One Accumulation',
       code: `function mergeKListsBrute(lists: any[]): any {
@@ -323,6 +469,25 @@ function construct(grid: number[][]): QuadNode {
   for (const l of lists) res = mergeTwo(res, l);
   return res;
 }`,
+      pythonCode: `def merge_k_lists_brute(lists: list):
+    def merge_two(l1, l2):
+        dummy = ListNode(0)
+        tail = dummy
+        while l1 and l2:
+            if l1.val <= l2.val:
+                tail.next = l1
+                l1 = l1.next
+            else:
+                tail.next = l2
+                l2 = l2.next
+            tail = tail.next
+        tail.next = l1 if l1 else l2
+        return dummy.next
+
+    res = None
+    for lst in lists:
+        res = merge_two(res, lst)
+    return res`,
       complexity: {
         time: 'O(k * N)',
         space: 'O(1)'
@@ -363,6 +528,32 @@ function construct(grid: number[][]): QuadNode {
 
   return lists[0];
 }`,
+      pythonCode: `def merge_k_lists(lists: list):
+    if not lists:
+        return None
+
+    def merge_two_lists(l1, l2):
+        dummy = ListNode(0)
+        tail = dummy
+        while l1 and l2:
+            if l1.val <= l2.val:
+                tail.next = l1
+                l1 = l1.next
+            else:
+                tail.next = l2
+                l2 = l2.next
+            tail = tail.next
+        tail.next = l1 if l1 else l2
+        return dummy.next
+
+    interval = 1
+    n = len(lists)
+    while interval < n:
+        for i in range(0, n - interval, interval * 2):
+            lists[i] = merge_two_lists(lists[i], lists[i + interval])
+        interval *= 2
+
+    return lists[0]`,
       complexity: {
         time: 'O(N log k)',
         space: 'O(1) iterative extra'

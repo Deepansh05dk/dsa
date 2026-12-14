@@ -20,6 +20,11 @@ export const matrixProblems: LeetCodeProblem[] = [
       'board[i].length == 9',
       'board[i][j] is a digit 1-9 or \'.\'.'
     ],
+    pitfalls: [
+      'Ignoring "." empty cells or adding "." to the seen set causes false duplicate detections.',
+      'Computing the 3x3 box index incorrectly (must be (r // 3) * 3 + (c // 3), not r // 3 + c // 3).',
+      'Checking only rows and columns while forgetting that each 3x3 sub-box must also have unique digits.'
+    ],
     bruteForce: {
       name: 'Separate Row, Column, and Box Passes',
       code: `function isValidSudokuBrute(board: string[][]): boolean {
@@ -59,6 +64,35 @@ export const matrixProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def is_valid_sudoku_brute(board: list[list[str]]) -> bool:
+    # Check rows
+    for r in range(9):
+        seen = set()
+        for c in range(9):
+            if board[r][c] != '.':
+                if board[r][c] in seen:
+                    return False
+                seen.add(board[r][c])
+    # Check cols
+    for c in range(9):
+        seen = set()
+        for r in range(9):
+            if board[r][c] != '.':
+                if board[r][c] in seen:
+                    return False
+                seen.add(board[r][c])
+    # Check 3x3 boxes
+    for b in range(9):
+        seen = set()
+        start_r = (b // 3) * 3
+        start_c = (b % 3) * 3
+        for r in range(start_r, start_r + 3):
+            for c in range(start_c, start_c + 3):
+                if board[r][c] != '.':
+                    if board[r][c] in seen:
+                        return False
+                    seen.add(board[r][c])
+    return True`,
       complexity: {
         time: 'O(1)',
         space: 'O(1)'
@@ -89,6 +123,26 @@ export const matrixProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def is_valid_sudoku(board: list[list[str]]) -> bool:
+    rows = [set() for _ in range(9)]
+    cols = [set() for _ in range(9)]
+    boxes = [set() for _ in range(9)]
+
+    for r in range(9):
+        for c in range(9):
+            val = board[r][c]
+            if val == '.':
+                continue
+
+            box_idx = (r // 3) * 3 + (c // 3)
+            if val in rows[r] or val in cols[c] or val in boxes[box_idx]:
+                return False
+
+            rows[r].add(val)
+            cols[c].add(val)
+            boxes[box_idx].add(val)
+
+    return True`,
       complexity: {
         time: 'O(1)',
         space: 'O(1)'
@@ -123,6 +177,11 @@ export const matrixProblems: LeetCodeProblem[] = [
       '1 <= m, n <= 10',
       '-100 <= matrix[i][j] <= 100'
     ],
+    pitfalls: [
+      'Forgetting the `if top <= bottom` or `if left <= right` guard before bottom/left traversals causes duplicate elements on 1xN or Nx1 matrices.',
+      'Using strict inequalities (`top < bottom`) instead of `top <= bottom` skips the center element or middle row/column.',
+      'Failing to update boundaries immediately after each perimeter pass breaks the shrinking box invariant.'
+    ],
     bruteForce: {
       name: 'Auxiliary Visited Matrix Simulation',
       code: `function spiralOrderBrute(matrix: number[][]): number[] {
@@ -150,6 +209,25 @@ export const matrixProblems: LeetCodeProblem[] = [
   }
   return res;
 }`,
+      pythonCode: `def spiral_order_brute(matrix: list[list[int]]) -> list[int]:
+    m, n = len(matrix), len(matrix[0])
+    visited = [[False] * n for _ in range(m)]
+    res = []
+    dr = [0, 1, 0, -1]
+    dc = [1, 0, -1, 0]
+    r = c = di = 0
+
+    for _ in range(m * n):
+        res.append(matrix[r][c])
+        visited[r][c] = True
+        next_r, next_c = r + dr[di], c + dc[di]
+        if 0 <= next_r < m and 0 <= next_c < n and not visited[next_r][next_c]:
+            r, c = next_r, next_c
+        else:
+            di = (di + 1) % 4
+            r += dr[di]
+            c += dc[di]
+    return res`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(M * N)'
@@ -184,6 +262,31 @@ export const matrixProblems: LeetCodeProblem[] = [
   }
   return result;
 }`,
+      pythonCode: `def spiral_order(matrix: list[list[int]]) -> list[int]:
+    result = []
+    top, bottom = 0, len(matrix) - 1
+    left, right = 0, len(matrix[0]) - 1
+
+    while top <= bottom and left <= right:
+        for c in range(left, right + 1):
+            result.append(matrix[top][c])
+        top += 1
+
+        for r in range(top, bottom + 1):
+            result.append(matrix[r][right])
+        right -= 1
+
+        if top <= bottom:
+            for c in range(right, left - 1, -1):
+                result.append(matrix[bottom][c])
+            bottom -= 1
+
+        if left <= right:
+            for r in range(bottom, top - 1, -1):
+                result.append(matrix[r][left])
+            left += 1
+
+    return result`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(1) extra'
@@ -217,6 +320,11 @@ export const matrixProblems: LeetCodeProblem[] = [
       '1 <= n <= 20',
       '-1000 <= matrix[i][j] <= 1000'
     ],
+    pitfalls: [
+      'Swapping over the full matrix (j from 0 to n) instead of only the upper triangle (j from i + 1 to n) transposes twice and leaves the matrix unchanged.',
+      'Reversing columns vertically after transposing produces a 90-degree counter-clockwise rotation instead of clockwise.',
+      'Allocating a new n x n matrix violates the in-place requirement.'
+    ],
     bruteForce: {
       name: 'Secondary Matrix Allocation',
       code: `function rotateBrute(matrix: number[][]): void {
@@ -233,6 +341,15 @@ export const matrixProblems: LeetCodeProblem[] = [
     }
   }
 }`,
+      pythonCode: `def rotate_brute(matrix: list[list[int]]) -> None:
+    n = len(matrix)
+    temp = [[0] * n for _ in range(n)]
+    for r in range(n):
+        for c in range(n):
+            temp[c][n - 1 - r] = matrix[r][c]
+    for r in range(n):
+        for c in range(n):
+            matrix[r][c] = temp[r][c]`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N^2)'
@@ -256,6 +373,15 @@ export const matrixProblems: LeetCodeProblem[] = [
     matrix[i].reverse();
   }
 }`,
+      pythonCode: `def rotate(matrix: list[list[int]]) -> None:
+    n = len(matrix)
+    # Step 1: Transpose matrix along main diagonal
+    for i in range(n):
+        for j in range(i + 1, n):
+            matrix[i][j], matrix[j][i] = matrix[j][i], matrix[i][j]
+    # Step 2: Reverse each row horizontally
+    for i in range(n):
+        matrix[i].reverse()`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(1)'
@@ -290,6 +416,11 @@ export const matrixProblems: LeetCodeProblem[] = [
       '1 <= m, n <= 200',
       '-2^31 <= matrix[i][j] <= 2^31 - 1'
     ],
+    pitfalls: [
+      'Zeroing rows or columns immediately while scanning corrupts unread cells and spreads zeros across the entire matrix.',
+      'Sharing matrix[0][0] for both row 0 and column 0 without a separate first_col_zero flag causes row 0 and col 0 to cross-contaminate.',
+      'Zeroing top-to-bottom instead of bottom-to-top (r from m - 1 down to 0) overwrites the first-row markers before using them.'
+    ],
     bruteForce: {
       name: 'Auxiliary Row and Column Marker Arrays',
       code: `function setZeroesBrute(matrix: number[][]): void {
@@ -314,6 +445,23 @@ export const matrixProblems: LeetCodeProblem[] = [
     for (let r = 0; r < m; r++) matrix[r][c] = 0;
   }
 }`,
+      pythonCode: `def set_zeroes_brute(matrix: list[list[int]]) -> None:
+    m, n = len(matrix), len(matrix[0])
+    zero_rows = set()
+    zero_cols = set()
+
+    for r in range(m):
+        for c in range(n):
+            if matrix[r][c] == 0:
+                zero_rows.add(r)
+                zero_cols.add(c)
+
+    for r in zero_rows:
+        for c in range(n):
+            matrix[r][c] = 0
+    for c in zero_cols:
+        for r in range(m):
+            matrix[r][c] = 0`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(M + N)'
@@ -348,6 +496,24 @@ export const matrixProblems: LeetCodeProblem[] = [
     }
   }
 }`,
+      pythonCode: `def set_zeroes(matrix: list[list[int]]) -> None:
+    m, n = len(matrix), len(matrix[0])
+    first_col_zero = False
+
+    for r in range(m):
+        if matrix[r][0] == 0:
+            first_col_zero = True
+        for c in range(1, n):
+            if matrix[r][c] == 0:
+                matrix[r][0] = 0
+                matrix[0][c] = 0
+
+    for r in range(m - 1, -1, -1):
+        for c in range(n - 1, 0, -1):
+            if matrix[r][0] == 0 or matrix[0][c] == 0:
+                matrix[r][c] = 0
+        if first_col_zero:
+            matrix[r][0] = 0`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(1)'
@@ -382,6 +548,11 @@ export const matrixProblems: LeetCodeProblem[] = [
       '1 <= m, n <= 25',
       'board[i][j] is 0 or 1.'
     ],
+    pitfalls: [
+      'Mutating cells directly to 0 or 1 in place corrupts neighbor counts for subsequent cells in the same generation.',
+      'Forgetting to count intermediate state 2 (live -> dead) as originally live when evaluating neighbors.',
+      'Counting the cell itself (dr == 0 and dc == 0) as one of its own live neighbors.'
+    ],
     bruteForce: {
       name: 'Full Board Snapshot Clone',
       code: `function gameOfLifeBrute(board: number[][]): void {
@@ -407,6 +578,25 @@ export const matrixProblems: LeetCodeProblem[] = [
     }
   }
 }`,
+      pythonCode: `def game_of_life_brute(board: list[list[int]]) -> None:
+    m, n = len(board), len(board[0])
+    clone = [row[:] for row in board]
+    dirs = (-1, 0, 1)
+
+    for r in range(m):
+        for c in range(n):
+            live = 0
+            for dr in dirs:
+                for dc in dirs:
+                    if dr == 0 and dc == 0:
+                        continue
+                    nr, nc = r + dr, c + dc
+                    if 0 <= nr < m and 0 <= nc < n:
+                        live += clone[nr][nc]
+            if clone[r][c] == 1 and (live < 2 or live > 3):
+                board[r][c] = 0
+            if clone[r][c] == 0 and live == 3:
+                board[r][c] = 1`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(M * N)'
@@ -459,6 +649,39 @@ export const matrixProblems: LeetCodeProblem[] = [
     }
   }
 }`,
+      pythonCode: `def game_of_life(board: list[list[int]]) -> None:
+    m, n = len(board), len(board[0])
+    # State transitions encoded in 2 bits:
+    # 0: dead -> dead (00)
+    # 1: live -> live (01)
+    # 2: live -> dead (10)
+    # 3: dead -> live (11)
+
+    for r in range(m):
+        for c in range(n):
+            live_neighbors = 0
+            for dr in (-1, 0, 1):
+                for dc in (-1, 0, 1):
+                    if dr == 0 and dc == 0:
+                        continue
+                    nr, nc = r + dr, c + dc
+                    if 0 <= nr < m and 0 <= nc < n:
+                        if board[nr][nc] in (1, 2):
+                            live_neighbors += 1
+
+            if board[r][c] == 1:
+                if live_neighbors < 2 or live_neighbors > 3:
+                    board[r][c] = 2  # live -> dead
+            else:
+                if live_neighbors == 3:
+                    board[r][c] = 3  # dead -> live
+
+    for r in range(m):
+        for c in range(n):
+            if board[r][c] == 2:
+                board[r][c] = 0
+            elif board[r][c] == 3:
+                board[r][c] = 1`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(1)'

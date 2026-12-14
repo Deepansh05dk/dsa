@@ -29,6 +29,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '-10^5 <= Node.val <= 10^5',
       'pos is -1 or a valid index in the linked-list.'
     ],
+    pitfalls: [
+      'Advancing fast = fast.next.next without checking both fast and fast.next are non-null raises an AttributeError on acyclic lists.',
+      'Comparing node values (slow.val == fast.val) instead of node references (slow is fast) falsely reports cycles when values repeat.',
+      'Failing to guard empty (head is None) or single-node (head.next is None) lists.'
+    ],
     bruteForce: {
       name: 'Visited Node Hash Set',
       code: `function hasCycleBrute(head: any): boolean {
@@ -41,6 +46,15 @@ export const linkedListProblems: LeetCodeProblem[] = [
   }
   return false;
 }`,
+      pythonCode: `def has_cycle_brute(head: ListNode | None) -> bool:
+    seen = set()
+    curr = head
+    while curr:
+        if curr in seen:
+            return True
+        seen.add(curr)
+        curr = curr.next
+    return False`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -63,6 +77,18 @@ export const linkedListProblems: LeetCodeProblem[] = [
   }
   return true;
 }`,
+      pythonCode: `def has_cycle(head: ListNode | None) -> bool:
+    if not head or not head.next:
+        return False
+    slow = head
+    fast = head.next
+
+    while slow is not fast:
+        if not fast or not fast.next:
+            return False
+        slow = slow.next
+        fast = fast.next.next
+    return True`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -101,6 +127,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '0 <= Node.val <= 9',
       'It is guaranteed that the list represents a number that does not have leading zeros.'
     ],
+    pitfalls: [
+      'Stopping the loop when both lists are exhausted without checking carry != 0 drops the final carry digit (e.g., 99 + 1 = 100).',
+      'Advancing l1 or l2 unconditionally without checking for None raises an AttributeError when list lengths differ.',
+      'Reversing the linked lists unnecessarily when digits are already ordered least-significant first.'
+    ],
     bruteForce: {
       name: 'Full Numeric Conversion via BigInt',
       code: `function addTwoNumbersBrute(l1: any, l2: any): any {
@@ -116,6 +147,21 @@ export const linkedListProblems: LeetCodeProblem[] = [
   }
   return dummy.next;
 }`,
+      pythonCode: `def add_two_numbers_brute(l1: ListNode | None, l2: ListNode | None) -> ListNode | None:
+    s1, s2 = '', ''
+    while l1:
+        s1 = str(l1.val) + s1
+        l1 = l1.next
+    while l2:
+        s2 = str(l2.val) + s2
+        l2 = l2.next
+    total = str(int(s1) + int(s2))
+    dummy = ListNode(0)
+    curr = dummy
+    for ch in reversed(total):
+        curr.next = ListNode(int(ch))
+        curr = curr.next
+    return dummy.next`,
       complexity: {
         time: 'O(N + M)',
         space: 'O(N + M)'
@@ -144,6 +190,26 @@ export const linkedListProblems: LeetCodeProblem[] = [
 
   return dummyHead.next;
 }`,
+      pythonCode: `def add_two_numbers(l1: ListNode | None, l2: ListNode | None) -> ListNode | None:
+    dummy_head = ListNode(0)
+    curr = dummy_head
+    carry = 0
+
+    while l1 is not None or l2 is not None or carry != 0:
+        x = l1.val if l1 else 0
+        y = l2.val if l2 else 0
+        total = carry + x + y
+
+        carry = total // 10
+        curr.next = ListNode(total % 10)
+        curr = curr.next
+
+        if l1:
+            l1 = l1.next
+        if l2:
+            l2 = l2.next
+
+    return dummy_head.next`,
       complexity: {
         time: 'O(max(N, M))',
         space: 'O(max(N, M))'
@@ -177,6 +243,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '-100 <= Node.val <= 100',
       'Both list1 and list2 are sorted in non-decreasing order.'
     ],
+    pitfalls: [
+      'Returning dummy instead of dummy.next includes the sentinel placeholder node in the result.',
+      'Forgetting to attach the remaining non-empty list tail (tail.next = list1 or list2) drops trailing nodes.',
+      'Failing to advance tail = tail.next after each splice overwrites previously linked nodes.'
+    ],
     bruteForce: {
       name: 'Collect Values, Sort, and Rebuild',
       code: `function mergeTwoListsBrute(l1: any, l2: any): any {
@@ -192,6 +263,21 @@ export const linkedListProblems: LeetCodeProblem[] = [
   }
   return dummy.next;
 }`,
+      pythonCode: `def merge_two_lists_brute(l1: ListNode | None, l2: ListNode | None) -> ListNode | None:
+    vals = []
+    while l1:
+        vals.append(l1.val)
+        l1 = l1.next
+    while l2:
+        vals.append(l2.val)
+        l2 = l2.next
+    vals.sort()
+    dummy = ListNode(0)
+    curr = dummy
+    for v in vals:
+        curr.next = ListNode(v)
+        curr = curr.next
+    return dummy.next`,
       complexity: {
         time: 'O((N+M) log(N+M))',
         space: 'O(N+M)'
@@ -218,6 +304,21 @@ export const linkedListProblems: LeetCodeProblem[] = [
   tail.next = list1 ?? list2;
   return dummy.next;
 }`,
+      pythonCode: `def merge_two_lists(list1: ListNode | None, list2: ListNode | None) -> ListNode | None:
+    dummy = ListNode(-1)
+    tail = dummy
+
+    while list1 and list2:
+        if list1.val <= list2.val:
+            tail.next = list1
+            list1 = list1.next
+        else:
+            tail.next = list2
+            list2 = list2.next
+        tail = tail.next
+
+    tail.next = list1 or list2
+    return dummy.next`,
       complexity: {
         time: 'O(N + M)',
         space: 'O(1)'
@@ -247,6 +348,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '-10^4 <= Node.val <= 10^4',
       'Node.random is null or is pointing to some node in the linked list.'
     ],
+    pitfalls: [
+      'Assigning copy.random before all interleaved copy nodes exist leaves forward random pointers pointing to None or original nodes.',
+      'Forgetting to restore the original list next pointers in step 3 leaves the input list mutated.',
+      'Accessing curr.random.next without checking if curr.random is non-null raises an AttributeError.'
+    ],
     bruteForce: {
       name: 'Hash Map Node Lookup Table',
       code: `function copyRandomListBrute(head: any): any {
@@ -265,6 +371,20 @@ export const linkedListProblems: LeetCodeProblem[] = [
   }
   return map.get(head);
 }`,
+      pythonCode: `def copy_random_list_brute(head: Node | None) -> Node | None:
+    if not head:
+        return None
+    node_map: dict[Node, Node] = {}
+    curr = head
+    while curr:
+        node_map[curr] = Node(curr.val)
+        curr = curr.next
+    curr = head
+    while curr:
+        node_map[curr].next = node_map.get(curr.next)
+        node_map[curr].random = node_map.get(curr.random)
+        curr = curr.next
+    return node_map[head]`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -307,6 +427,35 @@ export const linkedListProblems: LeetCodeProblem[] = [
 
   return clonedHead;
 }`,
+      pythonCode: `def copy_random_list(head: Node | None) -> Node | None:
+    if not head:
+        return None
+
+    # Step 1: Create interleaved copied nodes: A -> A' -> B -> B'
+    curr = head
+    while curr:
+        copy = Node(curr.val, curr.next)
+        curr.next = copy
+        curr = copy.next
+
+    # Step 2: Assign random pointers for copies
+    curr = head
+    while curr:
+        if curr.random:
+            curr.next.random = curr.random.next
+        curr = curr.next.next
+
+    # Step 3: Separate original list and cloned list
+    curr = head
+    cloned_head = head.next
+    while curr:
+        copy = curr.next
+        curr.next = copy.next
+        curr = curr.next
+        if copy.next:
+            copy.next = copy.next.next
+
+    return cloned_head`,
       complexity: {
         time: 'O(N)',
         space: 'O(1) auxiliary'
@@ -341,6 +490,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '-500 <= Node.val <= 500',
       '1 <= left <= right <= n'
     ],
+    pitfalls: [
+      'Reversing starting at position 1 (left == 1) without a dummy sentinel node fails to update the returned head.',
+      'Looping right - left + 1 times instead of right - left times during head-insertion reverses one node too many.',
+      'Reordering the pointer updates (curr.next = next_node.next must execute before next_node.next = prev.next) creates a cycle.'
+    ],
     bruteForce: {
       name: 'Array Buffer Slice Reversal',
       code: `function reverseBetweenBrute(head: any, left: number, right: number): any {
@@ -356,6 +510,18 @@ export const linkedListProblems: LeetCodeProblem[] = [
   }
   return head;
 }`,
+      pythonCode: `def reverse_between_brute(head: ListNode | None, left: int, right: int) -> ListNode | None:
+    nodes = []
+    curr = head
+    while curr:
+        nodes.append(curr)
+        curr = curr.next
+    l, r = left - 1, right - 1
+    while l < r:
+        nodes[l].val, nodes[r].val = nodes[r].val, nodes[l].val
+        l += 1
+        r -= 1
+    return head`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -384,6 +550,24 @@ export const linkedListProblems: LeetCodeProblem[] = [
 
   return dummy.next;
 }`,
+      pythonCode: `def reverse_between(head: ListNode | None, left: int, right: int) -> ListNode | None:
+    if not head or left == right:
+        return head
+
+    dummy = ListNode(0, head)
+    prev = dummy
+
+    for _ in range(left - 1):
+        prev = prev.next
+
+    curr = prev.next
+    for _ in range(right - left):
+        next_node = curr.next
+        curr.next = next_node.next
+        next_node.next = prev.next
+        prev.next = next_node
+
+    return dummy.next`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -417,6 +601,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '1 <= k <= n <= 5000',
       '0 <= Node.val <= 1000'
     ],
+    pitfalls: [
+      'Reversing a trailing group with fewer than k nodes violates the requirement to leave leftover nodes in original order.',
+      'Forgetting to advance group_prev to the original first node of the group (now the reversed tail) breaks links to subsequent groups.',
+      'In the array-based brute force, forgetting to terminate nodes[-1].next = None leaves a cycle in the linked list.'
+    ],
     bruteForce: {
       name: 'Collect in Array and Re-link',
       code: `function reverseKGroupBrute(head: any, k: number): any {
@@ -437,6 +626,24 @@ export const linkedListProblems: LeetCodeProblem[] = [
   if (n > 0) nodes[n - 1].next = null;
   return nodes[0] || null;
 }`,
+      pythonCode: `def reverse_k_group_brute(head: ListNode | None, k: int) -> ListNode | None:
+    nodes = []
+    curr = head
+    while curr:
+        nodes.append(curr)
+        curr = curr.next
+    n = len(nodes)
+    for i in range(0, n - k + 1, k):
+        l, r = i, i + k - 1
+        while l < r:
+            nodes[l], nodes[r] = nodes[r], nodes[l]
+            l += 1
+            r -= 1
+    for i in range(n - 1):
+        nodes[i].next = nodes[i + 1]
+    if n > 0:
+        nodes[-1].next = None
+    return nodes[0] if nodes else None`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -477,6 +684,34 @@ export const linkedListProblems: LeetCodeProblem[] = [
 
   return dummy.next;
 }`,
+      pythonCode: `def reverse_k_group(head: ListNode | None, k: int) -> ListNode | None:
+    if not head or k <= 1:
+        return head
+
+    dummy = ListNode(0, head)
+    group_prev = dummy
+
+    while True:
+        # Check if there are k nodes remaining
+        kth = group_prev
+        for _ in range(k):
+            kth = kth.next
+            if not kth:
+                return dummy.next
+
+        group_next = kth.next
+        prev = group_next
+        curr = group_prev.next
+
+        while curr is not group_next:
+            temp = curr.next
+            curr.next = prev
+            prev = curr
+            curr = temp
+
+        temp = group_prev.next
+        group_prev.next = kth
+        group_prev = temp`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -515,6 +750,10 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '0 <= Node.val <= 100',
       '1 <= n <= sz'
     ],
+    pitfalls: [
+      'Advancing fast n steps instead of n + 1 steps lands slow on the target node rather than its predecessor, preventing deletion.',
+      'Deleting the head node (when n == list length) without a dummy sentinel node causes a null-pointer crash.'
+    ],
     bruteForce: {
       name: 'Two-Pass Length Counting',
       code: `function removeNthFromEndBrute(head: any, n: number): any {
@@ -527,6 +766,18 @@ export const linkedListProblems: LeetCodeProblem[] = [
   curr.next = curr.next.next;
   return dummy.next;
 }`,
+      pythonCode: `def remove_nth_from_end_brute(head: ListNode | None, n: int) -> ListNode | None:
+    length = 0
+    curr = head
+    while curr:
+        length += 1
+        curr = curr.next
+    dummy = ListNode(0, head)
+    curr = dummy
+    for _ in range(length - n):
+        curr = curr.next
+    curr.next = curr.next.next
+    return dummy.next`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -555,6 +806,23 @@ export const linkedListProblems: LeetCodeProblem[] = [
   slow.next = slow.next.next;
   return dummy.next;
 }`,
+      pythonCode: `def remove_nth_from_end(head: ListNode | None, n: int) -> ListNode | None:
+    dummy = ListNode(0, head)
+    fast: ListNode | None = dummy
+    slow: ListNode | None = dummy
+
+    # Advance fast pointer n + 1 steps ahead
+    for _ in range(n + 1):
+        fast = fast.next
+
+    # Move fast to end, keeping slow n steps behind
+    while fast is not None:
+        fast = fast.next
+        slow = slow.next
+
+    # Remove nth node from end
+    slow.next = slow.next.next
+    return dummy.next`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -588,6 +856,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '-100 <= Node.val <= 100',
       'The list is guaranteed to be sorted in ascending order.'
     ],
+    pitfalls: [
+      'Advancing prev when skipping a duplicate streak retains one copy instead of deleting all duplicate occurrences.',
+      'Failing to use a dummy sentinel node breaks when the head itself starts a duplicate streak (e.g., [1, 1, 2]).',
+      'Leaving prev.next pointing to skipped nodes when duplicates appear at the tail of the list.'
+    ],
     bruteForce: {
       name: 'Value Frequency Map and Reconstruction',
       code: `function deleteDuplicatesBrute(head: any): any {
@@ -609,6 +882,21 @@ export const linkedListProblems: LeetCodeProblem[] = [
   }
   return dummy.next;
 }`,
+      pythonCode: `def delete_duplicates_brute(head: ListNode | None) -> ListNode | None:
+    counts: dict[int, int] = {}
+    curr = head
+    while curr:
+        counts[curr.val] = counts.get(curr.val, 0) + 1
+        curr = curr.next
+    dummy = ListNode(0)
+    tail = dummy
+    curr = head
+    while curr:
+        if counts[curr.val] == 1:
+            tail.next = ListNode(curr.val)
+            tail = tail.next
+        curr = curr.next
+    return dummy.next`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -636,6 +924,21 @@ export const linkedListProblems: LeetCodeProblem[] = [
 
   return dummy.next;
 }`,
+      pythonCode: `def delete_duplicates(head: ListNode | None) -> ListNode | None:
+    dummy = ListNode(0, head)
+    prev = dummy
+
+    while head:
+        if head.next and head.val == head.next.val:
+            # Move until end of duplicate streak
+            while head.next and head.val == head.next.val:
+                head = head.next
+            prev.next = head.next
+        else:
+            prev = prev.next
+        head = head.next
+
+    return dummy.next`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -669,6 +972,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '-100 <= Node.val <= 100',
       '0 <= k <= 2 * 10^9'
     ],
+    pitfalls: [
+      'Not reducing k = k % length causes TLE when k is up to 2 * 10^9.',
+      'Forgetting to guard empty or single-node lists before traversing tail pointers.',
+      'Cutting the ring at k steps from head instead of length - k - 1 steps rotates left instead of right.'
+    ],
     bruteForce: {
       name: 'Simulate Step-by-Step Rotation K Times',
       code: `function rotateRightBrute(head: any, k: number): any {
@@ -686,6 +994,24 @@ export const linkedListProblems: LeetCodeProblem[] = [
   }
   return head;
 }`,
+      pythonCode: `def rotate_right_brute(head: ListNode | None, k: int) -> ListNode | None:
+    if not head or not head.next or k == 0:
+        return head
+    length = 0
+    curr = head
+    while curr:
+        length += 1
+        curr = curr.next
+    k %= length
+    for _ in range(k):
+        prev = head
+        while prev.next.next:
+            prev = prev.next
+        tail = prev.next
+        prev.next = None
+        tail.next = head
+        head = tail
+    return head`,
       complexity: {
         time: 'O(N * (k % N))',
         space: 'O(1)'
@@ -721,6 +1047,31 @@ export const linkedListProblems: LeetCodeProblem[] = [
 
   return newHead;
 }`,
+      pythonCode: `def rotate_right(head: ListNode | None, k: int) -> ListNode | None:
+    if not head or not head.next or k == 0:
+        return head
+
+    # Step 1: Compute length and find old tail
+    length = 1
+    old_tail = head
+    while old_tail.next:
+        old_tail = old_tail.next
+        length += 1
+
+    # Step 2: Connect old tail to head to form a ring
+    old_tail.next = head
+
+    # Step 3: Find new tail: (length - (k % length) - 1)th node
+    k %= length
+    steps_to_new_tail = length - k - 1
+    new_tail = head
+    for _ in range(steps_to_new_tail):
+        new_tail = new_tail.next
+
+    new_head = new_tail.next
+    new_tail.next = None
+
+    return new_head`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -754,6 +1105,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '-100 <= Node.val <= 100',
       '-200 <= x <= 200'
     ],
+    pitfalls: [
+      'Forgetting after.next = None leaves the tail of the >= x chain pointing to a < x node, forming a cycle.',
+      'Using <= x instead of < x places nodes equal to x in the wrong partition.',
+      'In the array brute-force approach, forgetting to set all_nodes[-1].next = None leaves a stale pointer or cycle.'
+    ],
     bruteForce: {
       name: 'Separate Arrays Filter and Re-link',
       code: `function partitionBrute(head: any, x: number): any {
@@ -770,6 +1126,21 @@ export const linkedListProblems: LeetCodeProblem[] = [
   if (all.length > 0) all[all.length - 1].next = null;
   return all[0] || null;
 }`,
+      pythonCode: `def partition_brute(head: ListNode | None, x: int) -> ListNode | None:
+    small, large = [], []
+    curr = head
+    while curr:
+        if curr.val < x:
+            small.append(curr)
+        else:
+            large.append(curr)
+        curr = curr.next
+    all_nodes = small + large
+    for i in range(len(all_nodes) - 1):
+        all_nodes[i].next = all_nodes[i + 1]
+    if all_nodes:
+        all_nodes[-1].next = None
+    return all_nodes[0] if all_nodes else None`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -801,6 +1172,26 @@ export const linkedListProblems: LeetCodeProblem[] = [
 
   return beforeHead.next;
 }`,
+      pythonCode: `def partition(head: ListNode | None, x: int) -> ListNode | None:
+    before_head = ListNode(0)
+    after_head = ListNode(0)
+    before = before_head
+    after = after_head
+
+    curr = head
+    while curr:
+        if curr.val < x:
+            before.next = curr
+            before = before.next
+        else:
+            after.next = curr
+            after = after.next
+        curr = curr.next
+
+    after.next = None
+    before.next = after_head.next
+
+    return before_head.next`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -832,6 +1223,11 @@ export const linkedListProblems: LeetCodeProblem[] = [
       '0 <= value <= 10^5',
       'At most 2 * 10^5 calls will be made to get and put.'
     ],
+    pitfalls: [
+      'Evicting the LRU node from the doubly linked list without deleting lru.key from the hash map leaks stale keys.',
+      'Forgetting to move an existing key to the MRU position on get() or updating put() breaks recency order.',
+      'Evicting when len(cache) >= capacity before checking if key already exists triggers premature eviction on key updates.'
+    ],
     bruteForce: {
       name: 'Array of Key-Value Timestamp Pairs',
       code: `class LRUCacheBrute {
@@ -858,6 +1254,32 @@ export const linkedListProblems: LeetCodeProblem[] = [
     this.entries.push({ key, val: value, time: ++this.timer });
   }
 }`,
+      pythonCode: `class LRUCacheBrute:
+    def __init__(self, capacity: int) -> None:
+        self.cap = capacity
+        self.entries: list[list[int]] = []
+        self.timer = 0
+
+    def get(self, key: int) -> int:
+        for entry in self.entries:
+            if entry[0] == key:
+                self.timer += 1
+                entry[2] = self.timer
+                return entry[1]
+        return -1
+
+    def put(self, key: int, value: int) -> None:
+        for entry in self.entries:
+            if entry[0] == key:
+                self.timer += 1
+                entry[1] = value
+                entry[2] = self.timer
+                return
+        if len(self.entries) >= self.cap:
+            lru_idx = min(range(len(self.entries)), key=lambda i: self.entries[i][2])
+            self.entries.pop(lru_idx)
+        self.timer += 1
+        self.entries.append([key, value, self.timer])`,
       complexity: {
         time: 'O(N) for get and put',
         space: 'O(capacity)'
@@ -924,6 +1346,55 @@ class LRUCache {
     }
   }
 }`,
+      pythonCode: `class DNode:
+    def __init__(self, key: int = 0, val: int = 0) -> None:
+        self.key = key
+        self.val = val
+        self.prev: DNode | None = None
+        self.next: DNode | None = None
+
+
+class LRUCache:
+    def __init__(self, capacity: int) -> None:
+        self.capacity = capacity
+        self.cache: dict[int, DNode] = {}
+        self.head = DNode()
+        self.tail = DNode()
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def _remove(self, node: DNode) -> None:
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    def _insert_at_head(self, node: DNode) -> None:
+        node.next = self.head.next
+        node.prev = self.head
+        self.head.next.prev = node
+        self.head.next = node
+
+    def get(self, key: int) -> int:
+        if key not in self.cache:
+            return -1
+        node = self.cache[key]
+        self._remove(node)
+        self._insert_at_head(node)
+        return node.val
+
+    def put(self, key: int, value: int) -> None:
+        if key in self.cache:
+            node = self.cache[key]
+            node.val = value
+            self._remove(node)
+            self._insert_at_head(node)
+        else:
+            if len(self.cache) >= self.capacity:
+                lru = self.tail.prev
+                self._remove(lru)
+                del self.cache[lru.key]
+            new_node = DNode(key, value)
+            self.cache[key] = new_node
+            self._insert_at_head(new_node)`,
       complexity: {
         time: 'O(1) for both get and put',
         space: 'O(capacity)'

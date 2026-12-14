@@ -23,12 +23,19 @@ export const heapProblems: LeetCodeProblem[] = [
       '1 <= k <= nums.length <= 10^5',
       '-10^4 <= nums[i] <= 10^4'
     ],
+    pitfalls: [
+      'Confusing kth largest with index k - 1 in ascending order instead of target index len(nums) - k.',
+      'Deterministic pivot choice (nums[right]) degrades Quickselect to O(N^2) on already-sorted or all-equal arrays.'
+    ],
     bruteForce: {
       name: 'Full Array Sort',
       code: `function findKthLargestBrute(nums: number[], k: number): number {
   nums.sort((a, b) => b - a);
   return nums[k - 1];
 }`,
+      pythonCode: `def find_kth_largest_brute(nums: list[int], k: int) -> int:
+    nums.sort(reverse=True)
+    return nums[k - 1]`,
       complexity: {
         time: 'O(N log N)',
         space: 'O(1) auxiliary'
@@ -67,6 +74,27 @@ export const heapProblems: LeetCodeProblem[] = [
 
   return quickSelect(0, nums.length - 1);
 }`,
+      pythonCode: `def find_kth_largest(nums: list[int], k: int) -> int:
+    target_index = len(nums) - k
+
+    def quick_select(left: int, right: int) -> int:
+        pivot = nums[right]
+        p_index = left
+
+        for i in range(left, right):
+            if nums[i] <= pivot:
+                nums[i], nums[p_index] = nums[p_index], nums[i]
+                p_index += 1
+
+        nums[p_index], nums[right] = nums[right], nums[p_index]
+
+        if p_index == target_index:
+            return nums[p_index]
+        if p_index < target_index:
+            return quick_select(p_index + 1, right)
+        return quick_select(left, p_index - 1)
+
+    return quick_select(0, len(nums) - 1)`,
       complexity: {
         time: 'O(N) average, O(N^2) worst case',
         space: 'O(1) extra'
@@ -102,6 +130,10 @@ export const heapProblems: LeetCodeProblem[] = [
       'nums1 and nums2 are sorted in non-decreasing order.',
       '1 <= k <= 10^4'
     ],
+    pitfalls: [
+      'Seeding all len(nums1) elements instead of min(len(nums1), k) wastes O(N1 log N1) work when N1 >> k.',
+      'Pushing both (i + 1, j) and (i, j + 1) without a visited set creates duplicate pairs in the heap.'
+    ],
     bruteForce: {
       name: 'Cartesian Product Generation and Sort',
       code: `function kSmallestPairsBrute(nums1: number[], nums2: number[], k: number): number[][] {
@@ -114,6 +146,14 @@ export const heapProblems: LeetCodeProblem[] = [
   pairs.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
   return pairs.slice(0, k);
 }`,
+      pythonCode: `def k_smallest_pairs_brute(nums1: list[int], nums2: list[int], k: int) -> list[list[int]]:
+    pairs = [
+        [nums1[i], nums2[j]]
+        for i in range(min(len(nums1), k))
+        for j in range(min(len(nums2), k))
+    ]
+    pairs.sort(key=lambda p: p[0] + p[1])
+    return pairs[:k]`,
       complexity: {
         time: 'O(k^2 log(k^2))',
         space: 'O(k^2)'
@@ -183,6 +223,24 @@ function kSmallestPairs(nums1: number[], nums2: number[], k: number): number[][]
 
   return result;
 }`,
+      pythonCode: `import heapq
+
+
+def k_smallest_pairs(nums1: list[int], nums2: list[int], k: int) -> list[list[int]]:
+    result: list[list[int]] = []
+    if not nums1 or not nums2 or k == 0:
+        return result
+
+    heap = [(nums1[i] + nums2[0], i, 0) for i in range(min(len(nums1), k))]
+    heapq.heapify(heap)
+
+    while len(result) < k and heap:
+        _, i, j = heapq.heappop(heap)
+        result.append([nums1[i], nums2[j]])
+        if j + 1 < len(nums2):
+            heapq.heappush(heap, (nums1[i] + nums2[j + 1], i, j + 1))
+
+    return result`,
       complexity: {
         time: 'O(k log(min(N1, k)))',
         space: 'O(min(N1, k))'
@@ -213,6 +271,10 @@ function kSmallestPairs(nums1: number[], nums2: number[], k: number): number[][]
       'There will be at least one element in the data structure before calling findMedian.',
       'At most 5 * 10^4 calls will be made to addNum and findMedian.'
     ],
+    pitfalls: [
+      'Forgetting to negate values pushed into Python heapq for the lower-half max-heap.',
+      'Allowing size difference > 1 or max(small) > min(large) by skipping rebalancing after insertion.'
+    ],
     bruteForce: {
       name: 'Insertion Sort into Dynamic Array',
       code: `class MedianFinderBrute {
@@ -232,6 +294,26 @@ function kSmallestPairs(nums1: number[], nums2: number[], k: number): number[][]
     return n % 2 === 1 ? this.arr[mid] : (this.arr[mid - 1] + this.arr[mid]) / 2;
   }
 }`,
+      pythonCode: `class MedianFinderBrute:
+    def __init__(self) -> None:
+        self.arr: list[int] = []
+
+    def addNum(self, num: int) -> None:
+        l, r = 0, len(self.arr)
+        while l < r:
+            mid = (l + r) // 2
+            if self.arr[mid] < num:
+                l = mid + 1
+            else:
+                r = mid
+        self.arr.insert(l, num)
+
+    def findMedian(self) -> float:
+        n = len(self.arr)
+        mid = n // 2
+        if n % 2 == 1:
+            return float(self.arr[mid])
+        return (self.arr[mid - 1] + self.arr[mid]) / 2`,
       complexity: {
         time: 'O(N) for addNum, O(1) for findMedian',
         space: 'O(N)'
@@ -310,6 +392,29 @@ class MedianFinder {
     return (this.small.peek() + this.large.peek()) / 2;
   }
 }`,
+      pythonCode: `import heapq
+
+
+class MedianFinder:
+    def __init__(self) -> None:
+        self.small: list[int] = []  # Max-heap via negated values
+        self.large: list[int] = []  # Min-heap
+
+    def addNum(self, num: int) -> None:
+        if not self.small or num <= -self.small[0]:
+            heapq.heappush(self.small, -num)
+        else:
+            heapq.heappush(self.large, num)
+
+        if len(self.small) > len(self.large) + 1:
+            heapq.heappush(self.large, -heapq.heappop(self.small))
+        elif len(self.large) > len(self.small):
+            heapq.heappush(self.small, -heapq.heappop(self.large))
+
+    def findMedian(self) -> float:
+        if len(self.small) > len(self.large):
+            return float(-self.small[0])
+        return (-self.small[0] + self.large[0]) / 2`,
       complexity: {
         time: 'O(log N) for addNum, O(1) for findMedian',
         space: 'O(N)'
@@ -347,6 +452,10 @@ class MedianFinder {
       '0 <= profits[i] <= 10^4',
       '0 <= capital[i] <= 10^9'
     ],
+    pitfalls: [
+      'Not breaking early when the max-heap of affordable projects is empty causes an IndexError or infinite loop.',
+      'Re-scanning or resetting the sorted project pointer ptr each round breaks O(N log N + k log N) time.'
+    ],
     bruteForce: {
       name: 'Greedy Linear Search Across Projects Each Round',
       code: `function findMaximizedCapitalBrute(k: number, w: number, profits: number[], capital: number[]): number {
@@ -367,6 +476,21 @@ class MedianFinder {
   }
   return w;
 }`,
+      pythonCode: `def find_maximized_capital_brute(k: int, w: int, profits: list[int], capital: list[int]) -> int:
+    n = len(profits)
+    used = [False] * n
+    for _ in range(k):
+        best_idx = -1
+        max_p = -1
+        for i in range(n):
+            if not used[i] and capital[i] <= w and profits[i] > max_p:
+                max_p = profits[i]
+                best_idx = i
+        if best_idx == -1:
+            break
+        used[best_idx] = True
+        w += max_p
+    return w`,
       complexity: {
         time: 'O(k * N)',
         space: 'O(N)'
@@ -441,6 +565,24 @@ function findMaximizedCapital(k: number, w: number, profits: number[], capital: 
 
   return w;
 }`,
+      pythonCode: `import heapq
+
+
+def find_maximized_capital(k: int, w: int, profits: list[int], capital: list[int]) -> int:
+    projects = sorted(zip(capital, profits))
+    available_profits: list[int] = []  # Max-heap via negated profits
+    ptr = 0
+    n = len(projects)
+
+    for _ in range(k):
+        while ptr < n and projects[ptr][0] <= w:
+            heapq.heappush(available_profits, -projects[ptr][1])
+            ptr += 1
+        if not available_profits:
+            break
+        w += -heapq.heappop(available_profits)
+
+    return w`,
       complexity: {
         time: 'O(N log N + k log N)',
         space: 'O(N)'

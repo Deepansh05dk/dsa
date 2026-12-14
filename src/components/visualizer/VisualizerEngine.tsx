@@ -14,17 +14,20 @@ import { TrieRenderer } from './renderers/TrieRenderer';
 import { HeapRenderer } from './renderers/HeapRenderer';
 import { DPTableRenderer } from './renderers/DPTableRenderer';
 import { getTraceForProblem } from './traces';
+import { buildStepPrediction, type StepPrediction } from '../../utils/study/crux';
 
 export interface VisualizerEngineProps {
   steps?: VisualizerStep[];
   problem?: LeetCodeProblem;
   initialStep?: number;
+  onStepChange?: (step: VisualizerStep) => void;
 }
 
 export const VisualizerEngine: React.FC<VisualizerEngineProps> = ({
   steps,
   problem,
   initialStep = 0,
+  onStepChange,
 }) => {
   // Resolve default steps from explicit prop, problem trace, or fallback
   const defaultSteps = useMemo<VisualizerStep[]>(() => {
@@ -60,6 +63,9 @@ export const VisualizerEngine: React.FC<VisualizerEngineProps> = ({
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
+  const [predictMode, setPredictMode] = useState<boolean>(false);
+  const [activePrediction, setActivePrediction] = useState<StepPrediction | null>(null);
+  const [selectedPrediction, setSelectedPrediction] = useState<string | null>(null);
 
   // Synchronize when totalSteps changes
   useEffect(() => {
@@ -101,20 +107,50 @@ export const VisualizerEngine: React.FC<VisualizerEngineProps> = ({
 
   // Step Controllers with strict boundary clamping
   const handleNext = () => {
+    if (predictMode && currentStep < totalSteps - 1 && !activePrediction) {
+      const pred = buildStepPrediction(
+        effectiveSteps[currentStep],
+        effectiveSteps[currentStep + 1]
+      );
+      if (pred) {
+        setIsPlaying(false);
+        setActivePrediction(pred);
+        setSelectedPrediction(null);
+        return;
+      }
+    }
+    setActivePrediction(null);
+    setSelectedPrediction(null);
+    setCurrentStep((prev) => Math.min(prev + 1, totalSteps - 1));
+  };
+
+  const handleChoosePrediction = (option: string) => {
+    setSelectedPrediction(option);
+  };
+
+  const handleContinueAfterPrediction = () => {
+    setActivePrediction(null);
+    setSelectedPrediction(null);
     setCurrentStep((prev) => Math.min(prev + 1, totalSteps - 1));
   };
 
   const handleReverse = () => {
+    setActivePrediction(null);
+    setSelectedPrediction(null);
     setCurrentStep((prev) => Math.max(0, prev - 1));
   };
 
   const handleReset = () => {
     setIsPlaying(false);
+    setActivePrediction(null);
+    setSelectedPrediction(null);
     setCurrentStep(0);
   };
 
   const handleSeek = (index: number) => {
     const clamped = Math.max(0, Math.min(index, totalSteps - 1));
+    setActivePrediction(null);
+    setSelectedPrediction(null);
     setCurrentStep(clamped);
   };
 
@@ -138,6 +174,12 @@ export const VisualizerEngine: React.FC<VisualizerEngineProps> = ({
   };
 
   const currentStepData = effectiveSteps[currentStep] || effectiveSteps[0];
+
+  useEffect(() => {
+    if (onStepChange && currentStepData) {
+      onStepChange(currentStepData);
+    }
+  }, [currentStepData, onStepChange]);
   const hasRenderableStructure =
     Boolean(currentStepData.arrayState) ||
     Boolean(currentStepData.matrixState) ||
@@ -180,28 +222,109 @@ export const VisualizerEngine: React.FC<VisualizerEngineProps> = ({
       {/* Pedagogical Step Invariant & Explanation Banner */}
       <div className="p-4 bg-[#0d1520] border-b border-[#17253b] space-y-1.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h3 className="font-sans font-semibold text-sm text-[#ededed]">
+            {currentStepData.title}
+          </h3>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-[#112240] text-blue-400 border border-blue-500/30">
-              Step {currentStep + 1} of {totalSteps}
-            </span>
-            <h3 className="font-sans font-semibold text-sm text-[#ededed]">
-              {currentStepData.title}
-            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                setPredictMode((v) => !v);
+                setActivePrediction(null);
+                setSelectedPrediction(null);
+              }}
+              className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
+                predictMode
+                  ? 'bg-[#2a1b04] text-[#fbbf24] border-[#d97706]/50'
+                  : 'bg-[#0a0a0a] text-text-muted hover:text-white border-[#262626]'
+              }`}
+              title="Quiz yourself on the next state transition before advancing"
+            >
+              {predictMode ? 'Predict Step: ON' : 'Predict Step: OFF'}
+            </button>
+            {currentStepData.codeLineHighlight && (
+              <span className="text-[11px] font-mono text-accent-cyan bg-[#0a1322] px-2 py-0.5 rounded border border-[#1e3a5f]">
+                Line{' '}
+                {Array.isArray(currentStepData.codeLineHighlight)
+                  ? currentStepData.codeLineHighlight.join(', ')
+                  : currentStepData.codeLineHighlight}{' '}
+                in TS Optimal
+              </span>
+            )}
           </div>
-          {currentStepData.codeLineHighlight && (
-            <span className="text-[11px] font-mono text-[#888888] bg-[#0a0a0a] px-2 py-0.5 rounded border border-[#262626]">
-              Line{' '}
-              {Array.isArray(currentStepData.codeLineHighlight)
-                ? currentStepData.codeLineHighlight.join(', ')
-                : currentStepData.codeLineHighlight}{' '}
-              in Optimal Code
-            </span>
-          )}
         </div>
-        <p className="text-xs sm:text-sm text-[#a0aec0] leading-relaxed font-sans">
+        <p className="text-xs sm:text-sm text-[#cbd5e1] leading-relaxed font-sans">
           {currentStepData.description}
         </p>
       </div>
+
+      {/* Prediction-Error Active Challenge Banner */}
+      {activePrediction && (
+        <div className="p-4 bg-[#140f05] border-b border-[#3d2807] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-mono font-semibold text-[#fbbf24]">
+              {activePrediction.prompt}
+            </span>
+            <button
+              type="button"
+              onClick={handleContinueAfterPrediction}
+              className="text-[11px] font-mono text-text-muted hover:text-white"
+            >
+              Skip →
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {activePrediction.options.map((opt) => {
+              const isChosen = selectedPrediction === opt;
+              const isCorrect = opt === activePrediction.correctOption;
+              let cls =
+                'bg-[#0a0a0a] hover:bg-[#171717] text-text-secondary border-[#2a2a2a]';
+              if (selectedPrediction !== null) {
+                if (isCorrect) {
+                  cls = 'bg-[#062817] text-[#34d399] border-[#059669]';
+                } else if (isChosen) {
+                  cls = 'bg-[#2d060a] text-[#f87171] border-[#dc2626]';
+                }
+              }
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={selectedPrediction !== null}
+                  onClick={() => handleChoosePrediction(opt)}
+                  className={`text-left px-3 py-2 rounded-lg border text-xs font-mono transition-colors ${cls}`}
+                >
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedPrediction !== null && (
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span
+                className={`text-xs font-sans ${
+                  selectedPrediction === activePrediction.correctOption
+                    ? 'text-[#34d399]'
+                    : 'text-[#fbbf24]'
+                }`}
+              >
+                {selectedPrediction === activePrediction.correctOption
+                  ? `Exact match! ${activePrediction.explanation}`
+                  : `Prediction mismatch — Next step: ${activePrediction.explanation}`}
+              </span>
+              <button
+                type="button"
+                onClick={handleContinueAfterPrediction}
+                className="px-3 py-1 rounded bg-[#0070f3] hover:bg-[#0060df] text-white text-xs font-mono shrink-0"
+              >
+                Advance Step →
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Dynamic Data Structure Visualizer Canvas */}
       <div className="p-4 sm:p-6 min-h-[300px] flex flex-col items-center justify-center bg-[#050505] border-b border-[#1f1f1f] gap-4 w-full max-w-full min-w-0">

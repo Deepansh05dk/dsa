@@ -27,6 +27,11 @@ export const stackProblems: LeetCodeProblem[] = [
       '1 <= s.length <= 10^4',
       's consists of parentheses only "()[]{}"'
     ],
+    pitfalls: [
+      'Popping from an empty stack on a leading closing bracket like "]" without checking stack emptiness raises an IndexError.',
+      'Returning True at the end of the loop without checking that the stack is empty misclassifies unclosed brackets like "(" as valid.',
+      'Counting bracket balances with integers instead of a stack fails on interleaved invalid orders like "([)]".'
+    ],
     bruteForce: {
       name: 'Repeated String Replacement',
       code: `function isValidBrute(s: string): boolean {
@@ -37,6 +42,12 @@ export const stackProblems: LeetCodeProblem[] = [
   }
   return s.length === 0;
 }`,
+      pythonCode: `def is_valid_brute(s: str) -> bool:
+    prev = ''
+    while len(s) != len(prev):
+        prev = s
+        s = s.replace('()', '').replace('[]', '').replace('{}', '')
+    return len(s) == 0`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -59,6 +70,16 @@ export const stackProblems: LeetCodeProblem[] = [
   }
   return stack.length === 0;
 }`,
+      pythonCode: `def is_valid(s: str) -> bool:
+    stack: list[str] = []
+    pairs = {')': '(', ']': '[', '}': '{'}
+    for ch in s:
+        if ch in ('(', '[', '{'):
+            stack.append(ch)
+        else:
+            if not stack or stack.pop() != pairs[ch]:
+                return False
+    return not stack`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -99,6 +120,11 @@ export const stackProblems: LeetCodeProblem[] = [
       'path consists of English letters, digits, period \'.\', slash \'/\' or \'_\'.',
       'path is a valid absolute Unix path.'
     ],
+    pitfalls: [
+      'Popping on ".." when the stack is already empty (at root "/") causes an IndexError.',
+      'Treating "..." or ".hidden" as special dot tokens instead of valid directory names.',
+      'Returning "" instead of "/" when the simplified stack is empty (e.g., "/../").'
+    ],
     bruteForce: {
       name: 'Recursive String Path Splicing',
       code: `function simplifyPathBrute(path: string): string {
@@ -118,6 +144,19 @@ export const stackProblems: LeetCodeProblem[] = [
   }
   return '/' + parts.join('/');
 }`,
+      pythonCode: `def simplify_path_brute(path: str) -> str:
+    parts = [p for p in path.split('/') if p not in ('', '.')]
+    i = 0
+    while i < len(parts):
+        if parts[i] == '..':
+            if i > 0:
+                del parts[i - 1:i + 1]
+                i -= 1
+            else:
+                del parts[i]
+        else:
+            i += 1
+    return '/' + '/'.join(parts)`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -144,6 +183,17 @@ export const stackProblems: LeetCodeProblem[] = [
 
   return '/' + stack.join('/');
 }`,
+      pythonCode: `def simplify_path(path: str) -> str:
+    stack: list[str] = []
+    for token in path.split('/'):
+        if token in ('', '.'):
+            continue
+        if token == '..':
+            if stack:
+                stack.pop()
+        else:
+            stack.append(token)
+    return '/' + '/'.join(stack)`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -174,6 +224,11 @@ export const stackProblems: LeetCodeProblem[] = [
       'Methods pop, top and getMin operations will always be called on non-empty stacks.',
       'At most 3 * 10^4 calls will be made to push, pop, top, and getMin.'
     ],
+    pitfalls: [
+      'Using strict < instead of <= when pushing onto min_stack drops duplicate minimums and breaks get_min after one copy is popped.',
+      'Forgetting to pop min_stack when the popped value equals min_stack[-1] leaves stale minimums.',
+      'Scanning the stack inside get_min() degrades time complexity to O(N) instead of O(1).'
+    ],
     bruteForce: {
       name: 'Single Stack with Linear Search on getMin',
       code: `class MinStackBrute {
@@ -187,6 +242,25 @@ export const stackProblems: LeetCodeProblem[] = [
     return min;
   }
 }`,
+      pythonCode: `class MinStackBrute:
+    def __init__(self) -> None:
+        self.stack: list[int] = []
+
+    def push(self, val: int) -> None:
+        self.stack.append(val)
+
+    def pop(self) -> None:
+        self.stack.pop()
+
+    def top(self) -> int:
+        return self.stack[-1]
+
+    def get_min(self) -> int:
+        min_val = self.stack[0]
+        for v in self.stack:
+            if v < min_val:
+                min_val = v
+        return min_val`,
       complexity: {
         time: 'O(N) for getMin, O(1) for others',
         space: 'O(N)'
@@ -221,6 +295,26 @@ export const stackProblems: LeetCodeProblem[] = [
     return this.minStack[this.minStack.length - 1];
   }
 }`,
+      pythonCode: `class MinStack:
+    def __init__(self) -> None:
+        self.stack: list[int] = []
+        self.min_stack: list[int] = []
+
+    def push(self, val: int) -> None:
+        self.stack.append(val)
+        if not self.min_stack or val <= self.min_stack[-1]:
+            self.min_stack.append(val)
+
+    def pop(self) -> None:
+        val = self.stack.pop()
+        if val == self.min_stack[-1]:
+            self.min_stack.pop()
+
+    def top(self) -> int:
+        return self.stack[-1]
+
+    def get_min(self) -> int:
+        return self.min_stack[-1]`,
       complexity: {
         time: 'O(1) for all operations',
         space: 'O(N)'
@@ -259,6 +353,11 @@ export const stackProblems: LeetCodeProblem[] = [
       '1 <= tokens.length <= 10^4',
       'tokens[i] is either an operator: "+", "-", "*", or "/", or an integer in the range [-200, 200].'
     ],
+    pitfalls: [
+      'In Python, floor division (a // b) rounds toward negative infinity (-3 // 2 == -2), whereas RPN requires truncation toward zero (int(a / b) == -1).',
+      'Swapping operand order for non-commutative operators (- and /): the first popped value is the right operand b, and the second is a.',
+      'Checking token.isdigit() fails on negative numbers like "-11"; check against the four operator strings instead.'
+    ],
     bruteForce: {
       name: 'Scan and In-Place Array Collapse',
       code: `function evalRPNBrute(tokens: string[]): number {
@@ -277,6 +376,24 @@ export const stackProblems: LeetCodeProblem[] = [
   }
   return parseInt(arr[0], 10);
 }`,
+      pythonCode: `def eval_rpn_brute(tokens: list[str]) -> int:
+    arr = list(tokens)
+    ops = {'+', '-', '*', '/'}
+    while len(arr) > 1:
+        idx = next(i for i, t in enumerate(arr) if t in ops)
+        op = arr[idx]
+        a = int(arr[idx - 2])
+        b = int(arr[idx - 1])
+        if op == '+':
+            val = a + b
+        elif op == '-':
+            val = a - b
+        elif op == '*':
+            val = a * b
+        else:
+            val = int(a / b)
+        arr[idx - 2:idx + 1] = [str(val)]
+    return int(arr[0])`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -305,6 +422,25 @@ export const stackProblems: LeetCodeProblem[] = [
 
   return stack[0];
 }`,
+      pythonCode: `def eval_rpn(tokens: list[str]) -> int:
+    stack: list[int] = []
+
+    for token in tokens:
+        if token in ('+', '-', '*', '/'):
+            b = stack.pop()
+            a = stack.pop()
+            if token == '+':
+                stack.append(a + b)
+            elif token == '-':
+                stack.append(a - b)
+            elif token == '*':
+                stack.append(a * b)
+            else:
+                stack.append(int(a / b))
+        else:
+            stack.append(int(token))
+
+    return stack[0]`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -341,6 +477,11 @@ export const stackProblems: LeetCodeProblem[] = [
       '1 <= s.length <= 3 * 10^5',
       's consists of digits, \'+\', \'-\', \'(\', \')\', and \' \'.'
     ],
+    pitfalls: [
+      'Forgetting to add sign * current_num after the loop ends drops the trailing operand.',
+      'Popping prev_result before prev_sign on ")" applies the outer sign incorrectly to the parenthesized subexpression.',
+      'Assuming single-digit numbers instead of accumulating multi-digit integers (current_num = current_num * 10 + int(ch)).'
+    ],
     bruteForce: {
       name: 'Recursive Parentheses Unwrapping',
       code: `function calculateBrute(s: string): number {
@@ -362,6 +503,26 @@ export const stackProblems: LeetCodeProblem[] = [
   }
   return evalSimple(s);
 }`,
+      pythonCode: `import re
+
+
+def calculate_brute(s: str) -> int:
+    def eval_simple(expr: str) -> int:
+        total = 0
+        sign = 1
+        num = 0
+        for i, ch in enumerate(expr):
+            if '0' <= ch <= '9':
+                num = num * 10 + int(ch)
+            if ch in ('+', '-') or i == len(expr) - 1:
+                total += sign * num
+                num = 0
+                sign = 1 if ch == '+' else -1
+        return total
+
+    while '(' in s:
+        s = re.sub(r'\\(([^()]+)\\)', lambda m: str(eval_simple(m.group(1))), s)
+    return eval_simple(s)`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -407,6 +568,38 @@ export const stackProblems: LeetCodeProblem[] = [
   result += sign * currentNum;
   return result;
 }`,
+      pythonCode: `def calculate(s: str) -> int:
+    result = 0
+    sign = 1
+    current_num = 0
+    stack: list[int] = []
+
+    for ch in s:
+        if '0' <= ch <= '9':
+            current_num = current_num * 10 + int(ch)
+        elif ch == '+':
+            result += sign * current_num
+            current_num = 0
+            sign = 1
+        elif ch == '-':
+            result += sign * current_num
+            current_num = 0
+            sign = -1
+        elif ch == '(':
+            # Save current result and outer sign
+            stack.append(result)
+            stack.append(sign)
+            result = 0
+            sign = 1
+        elif ch == ')':
+            result += sign * current_num
+            current_num = 0
+            prev_sign = stack.pop()
+            prev_result = stack.pop()
+            result = prev_result + prev_sign * result
+
+    result += sign * current_num
+    return result`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'

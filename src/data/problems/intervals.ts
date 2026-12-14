@@ -26,6 +26,11 @@ export const intervalsProblems: LeetCodeProblem[] = [
       'All the values of nums are unique.',
       'nums is sorted in ascending order.'
     ],
+    pitfalls: [
+      'Formatting single-element ranges as "a->a" instead of "a".',
+      'Advancing the outer index only inside the inner loop without incrementing after the range ends causes an infinite loop.',
+      'Checking nums[i + 1] == nums[i] + 1 without guarding i + 1 < len(nums) raises an IndexError on the last element.'
+    ],
     bruteForce: {
       name: 'Nested Boundary Lookahead',
       code: `function summaryRangesBrute(nums: number[]): string[] {
@@ -45,6 +50,19 @@ export const intervalsProblems: LeetCodeProblem[] = [
   }
   return res;
 }`,
+      pythonCode: `def summary_ranges_brute(nums: list[int]) -> list[str]:
+    res = []
+    i = 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
+            j += 1
+        if i == j:
+            res.append(f"{nums[i]}")
+        else:
+            res.append(f"{nums[i]}->{nums[j]}")
+        i = j + 1
+    return res`,
       complexity: {
         time: 'O(N)',
         space: 'O(1) extra'
@@ -73,6 +91,22 @@ export const intervalsProblems: LeetCodeProblem[] = [
 
   return result;
 }`,
+      pythonCode: `def summary_ranges(nums: list[int]) -> list[str]:
+    result = []
+    i = 0
+
+    while i < len(nums):
+        start = nums[i]
+        while i + 1 < len(nums) and nums[i + 1] == nums[i] + 1:
+            i += 1
+        end = nums[i]
+        if start == end:
+            result.append(f"{start}")
+        else:
+            result.append(f"{start}->{end}")
+        i += 1
+
+    return result`,
       complexity: {
         time: 'O(N)',
         space: 'O(1) auxiliary'
@@ -108,6 +142,11 @@ export const intervalsProblems: LeetCodeProblem[] = [
       'intervals[i].length == 2',
       '0 <= starti <= endi <= 10^4'
     ],
+    pitfalls: [
+      'Using strict < instead of <= (current[0] <= last_merged[1]) fails to merge touching intervals like [1, 4] and [4, 5].',
+      'Setting last_merged[1] = current[1] directly instead of max(last_merged[1], current[1]) shrinks the merged interval when current is contained inside last_merged.',
+      'Forgetting to sort intervals by start time before sweeping misses overlaps when input is unsorted.'
+    ],
     bruteForce: {
       name: 'Graph Connected Components Overlap Merge',
       code: `function mergeBrute(intervals: number[][]): number[][] {
@@ -136,6 +175,27 @@ export const intervalsProblems: LeetCodeProblem[] = [
   }
   return result;
 }`,
+      pythonCode: `def merge_brute(intervals: list[list[int]]) -> list[list[int]]:
+    n = len(intervals)
+    merged = [False] * n
+    result = []
+
+    for i in range(n):
+        if merged[i]:
+            continue
+        s, e = intervals[i]
+        changed = True
+        while changed:
+            changed = False
+            for j in range(n):
+                if not merged[j] and j != i:
+                    if max(s, intervals[j][0]) <= min(e, intervals[j][1]):
+                        s = min(s, intervals[j][0])
+                        e = max(e, intervals[j][1])
+                        merged[j] = True
+                        changed = True
+        result.append([s, e])
+    return result`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -163,6 +223,23 @@ export const intervalsProblems: LeetCodeProblem[] = [
 
   return merged;
 }`,
+      pythonCode: `def merge(intervals: list[list[int]]) -> list[list[int]]:
+    if len(intervals) <= 1:
+        return intervals
+    intervals.sort(key=lambda x: x[0])
+
+    merged = [intervals[0]]
+
+    for i in range(1, len(intervals)):
+        current = intervals[i]
+        last_merged = merged[-1]
+
+        if current[0] <= last_merged[1]:
+            last_merged[1] = max(last_merged[1], current[1])
+        else:
+            merged.append(current)
+
+    return merged`,
       complexity: {
         time: 'O(N log N)',
         space: 'O(N) for output and sorting'
@@ -200,6 +277,11 @@ export const intervalsProblems: LeetCodeProblem[] = [
       'newInterval.length == 2',
       '0 <= start <= end <= 10^5'
     ],
+    pitfalls: [
+      'Using <= instead of < in Phase 1 (intervals[i][1] <= new_interval[0]) skips merging touching intervals like [1, 3] and [3, 5].',
+      'Using < instead of <= in Phase 2 (intervals[i][0] < new_interval[1]) fails to merge intervals sharing an endpoint.',
+      'Forgetting to append new_interval when intervals is empty or when new_interval comes strictly after all existing intervals.'
+    ],
     bruteForce: {
       name: 'Append and Full Re-Sort Merge',
       code: `function insertBrute(intervals: number[][], newInterval: number[]): number[][] {
@@ -216,6 +298,17 @@ export const intervalsProblems: LeetCodeProblem[] = [
   }
   return res;
 }`,
+      pythonCode: `def insert_brute(intervals: list[list[int]], new_interval: list[int]) -> list[list[int]]:
+    intervals.append(new_interval)
+    intervals.sort(key=lambda x: x[0])
+    res = [intervals[0]]
+    for i in range(1, len(intervals)):
+        last = res[-1]
+        if intervals[i][0] <= last[1]:
+            last[1] = max(last[1], intervals[i][1])
+        else:
+            res.append(intervals[i])
+    return res`,
       complexity: {
         time: 'O(N log N)',
         space: 'O(N)'
@@ -251,6 +344,29 @@ export const intervalsProblems: LeetCodeProblem[] = [
 
   return result;
 }`,
+      pythonCode: `def insert(intervals: list[list[int]], new_interval: list[int]) -> list[list[int]]:
+    result = []
+    i = 0
+    n = len(intervals)
+
+    # Phase 1: Add all intervals ending before new_interval starts
+    while i < n and intervals[i][1] < new_interval[0]:
+        result.append(intervals[i])
+        i += 1
+
+    # Phase 2: Merge overlapping intervals into new_interval
+    while i < n and intervals[i][0] <= new_interval[1]:
+        new_interval[0] = min(new_interval[0], intervals[i][0])
+        new_interval[1] = max(new_interval[1], intervals[i][1])
+        i += 1
+    result.append(new_interval)
+
+    # Phase 3: Add all remaining intervals that start after new_interval ends
+    while i < n:
+        result.append(intervals[i])
+        i += 1
+
+    return result`,
       complexity: {
         time: 'O(N)',
         space: 'O(N) for output'
@@ -289,6 +405,11 @@ export const intervalsProblems: LeetCodeProblem[] = [
       'points[i].length == 2',
       '-2^31 <= xstart < xend <= 2^31 - 1'
     ],
+    pitfalls: [
+      'Sorting by start coordinate without updating prev_end = min(prev_end, points[i][1]) misses shorter nested balloons that end earlier.',
+      'Using points[i][0] >= prev_end instead of > shoots an unnecessary extra arrow for balloons sharing a boundary point like [1, 2] and [2, 3].',
+      'Initializing arrows = 0 instead of 1 (after the empty-list guard) undercounts the first arrow shot.'
+    ],
     bruteForce: {
       name: 'Coordinate Intersections Backtracking',
       code: `function findMinArrowShotsBrute(points: number[][]): number {
@@ -309,6 +430,22 @@ export const intervalsProblems: LeetCodeProblem[] = [
   }
   return arrows;
 }`,
+      pythonCode: `def find_min_arrow_shots_brute(points: list[list[int]]) -> int:
+    if not points:
+        return 0
+    points.sort(key=lambda x: x[0])
+    arrows = 0
+    burst = [False] * len(points)
+    for i in range(len(points)):
+        if burst[i]:
+            continue
+        arrows += 1
+        arrow_pos = points[i][1]
+        for j in range(i, len(points)):
+            if points[j][0] <= arrow_pos:
+                arrow_pos = min(arrow_pos, points[j][1])
+                burst[j] = True
+    return arrows`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -333,6 +470,20 @@ export const intervalsProblems: LeetCodeProblem[] = [
 
   return arrows;
 }`,
+      pythonCode: `def find_min_arrow_shots(points: list[list[int]]) -> int:
+    if not points:
+        return 0
+    points.sort(key=lambda x: x[1])
+
+    arrows = 1
+    prev_end = points[0][1]
+
+    for i in range(1, len(points)):
+        if points[i][0] > prev_end:
+            arrows += 1
+            prev_end = points[i][1]
+
+    return arrows`,
       complexity: {
         time: 'O(N log N)',
         space: 'O(1) auxiliary'

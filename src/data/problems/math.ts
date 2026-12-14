@@ -29,6 +29,10 @@ export const mathProblems: LeetCodeProblem[] = [
     constraints: [
       '-2^31 <= x <= 2^31 - 1'
     ],
+    pitfalls: [
+      'Forgetting the x % 10 == 0 and x != 0 guard causes trailing zeros (like 10) to turn into 0 and falsely pass.',
+      'Failing to handle odd-length palindromes via x == reverted // 10 rejects numbers like 121.'
+    ],
     bruteForce: {
       name: 'String Conversion and Two-Pointer Equality Check',
       code: `function isPalindromeBrute(x: number): boolean {
@@ -36,6 +40,11 @@ export const mathProblems: LeetCodeProblem[] = [
   const s = x.toString();
   return s === s.split('').reverse().join('');
 }`,
+      pythonCode: `def is_palindrome_brute(x: int) -> bool:
+    if x < 0:
+        return False
+    s = str(x)
+    return s == s[::-1]`,
       complexity: {
         time: 'O(log10 N)',
         space: 'O(log10 N)'
@@ -59,6 +68,16 @@ export const mathProblems: LeetCodeProblem[] = [
   // When length is odd, discard the middle digit via revertedNumber / 10
   return x === revertedNumber || x === Math.floor(revertedNumber / 10);
 }`,
+      pythonCode: `def is_palindrome(x: int) -> bool:
+    if x < 0 or (x % 10 == 0 and x != 0):
+        return False
+
+    reverted = 0
+    while x > reverted:
+        reverted = reverted * 10 + (x % 10)
+        x //= 10
+
+    return x == reverted or x == reverted // 10`,
       complexity: {
         time: 'O(log10 N)',
         space: 'O(1)'
@@ -97,12 +116,19 @@ export const mathProblems: LeetCodeProblem[] = [
       '0 <= digits[i] <= 9',
       'digits does not contain any leading 0\'s.'
     ],
+    pitfalls: [
+      'Forgetting the all-nines overflow case (e.g., [9, 9] -> [1, 0, 0]) where a leading 1 must be prepended.',
+      'Returning without zeroing out 9 digits during carry propagation leaves 9s instead of 0s.'
+    ],
     bruteForce: {
       name: 'BigInt Serialization and Increment',
       code: `function plusOneBrute(digits: number[]): number[] {
   const num = BigInt(digits.join('')) + 1n;
   return num.toString().split('').map(d => parseInt(d, 10));
 }`,
+      pythonCode: `def plus_one_brute(digits: list[int]) -> list[int]:
+    num = int(''.join(map(str, digits))) + 1
+    return [int(d) for d in str(num)]`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -123,6 +149,13 @@ export const mathProblems: LeetCodeProblem[] = [
   // If all digits were 9, prepend 1
   return [1, ...digits];
 }`,
+      pythonCode: `def plus_one(digits: list[int]) -> list[int]:
+    for i in range(len(digits) - 1, -1, -1):
+        if digits[i] < 9:
+            digits[i] += 1
+            return digits
+        digits[i] = 0
+    return [1] + digits`,
       complexity: {
         time: 'O(N)',
         space: 'O(1) auxiliary (O(N) when prepending 1)'
@@ -160,6 +193,10 @@ export const mathProblems: LeetCodeProblem[] = [
     constraints: [
       '0 <= n <= 10^4'
     ],
+    pitfalls: [
+      'Counting only n // 5 misses extra factors of 5 contributed by multiples of 25, 125, 625, etc.',
+      'Converting huge n! to a decimal string in Python 3.11+ exceeds sys.get_int_max_str_digits() (4300 digits) when n is near 10^4.'
+    ],
     bruteForce: {
       name: 'Compute Factorial and Count Trailing Zeroes',
       code: `function trailingZeroesBrute(n: number): number {
@@ -170,6 +207,15 @@ export const mathProblems: LeetCodeProblem[] = [
   for (let i = str.length - 1; i >= 0 && str[i] === '0'; i--) count++;
   return count;
 }`,
+      pythonCode: `def trailing_zeroes_brute(n: int) -> int:
+    fact = 1
+    for i in range(2, n + 1):
+        fact *= i
+    count = 0
+    while fact % 10 == 0:
+        fact //= 10
+        count += 1
+    return count`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -186,6 +232,12 @@ export const mathProblems: LeetCodeProblem[] = [
   }
   return count;
 }`,
+      pythonCode: `def trailing_zeroes(n: int) -> int:
+    count = 0
+    while n > 0:
+        n //= 5
+        count += n
+    return count`,
       complexity: {
         time: 'O(log5 N)',
         space: 'O(1)'
@@ -219,6 +271,10 @@ export const mathProblems: LeetCodeProblem[] = [
     constraints: [
       '0 <= x <= 2^31 - 1'
     ],
+    pitfalls: [
+      'Setting right = x // 2 without handling x < 2 separately returns 0 for x = 1.',
+      'Returning left instead of the last valid ans (or right) when the loop ends without an exact square gives ceil(sqrt(x)) instead of floor(sqrt(x)).'
+    ],
     bruteForce: {
       name: 'Linear Scan Increment',
       code: `function mySqrtBrute(x: number): number {
@@ -226,6 +282,11 @@ export const mathProblems: LeetCodeProblem[] = [
   while (i * i <= x) i++;
   return i - 1;
 }`,
+      pythonCode: `def my_sqrt_brute(x: int) -> int:
+    i = 0
+    while i * i <= x:
+        i += 1
+    return i - 1`,
       complexity: {
         time: 'O(sqrt(X))',
         space: 'O(1)'
@@ -257,6 +318,25 @@ export const mathProblems: LeetCodeProblem[] = [
 
   return ans;
 }`,
+      pythonCode: `def my_sqrt(x: int) -> int:
+    if x < 2:
+        return x
+
+    left, right = 2, x // 2
+    ans = 1
+
+    while left <= right:
+        mid = (left + right) // 2
+        square = mid * mid
+        if square == x:
+            return mid
+        if square < x:
+            ans = mid
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return ans`,
       complexity: {
         time: 'O(log X)',
         space: 'O(1)'
@@ -297,6 +377,10 @@ export const mathProblems: LeetCodeProblem[] = [
       'Either x is not zero or n > 0.',
       '-10^4 <= x^n <= 10^4'
     ],
+    pitfalls: [
+      'Forgetting to invert x = 1 / x and negate n when n < 0 skips negative exponents or loops 0 times.',
+      'Using Python floor division // on a negative n without negating n first produces an infinite loop (-1 // 2 == -1).'
+    ],
     bruteForce: {
       name: 'Iterative Linear Multiplication',
       code: `function myPowBrute(x: number, n: number): number {
@@ -306,6 +390,14 @@ export const mathProblems: LeetCodeProblem[] = [
   for (let i = 0; i < p; i++) res *= x;
   return n < 0 ? 1 / res : res;
 }`,
+      pythonCode: `def my_pow_brute(x: float, n: int) -> float:
+    if n == 0:
+        return 1.0
+    p = abs(n)
+    res = 1.0
+    for _ in range(p):
+        res *= x
+    return 1.0 / res if n < 0 else res`,
       complexity: {
         time: 'O(|N|)',
         space: 'O(1)'
@@ -334,6 +426,21 @@ export const mathProblems: LeetCodeProblem[] = [
 
   return result;
 }`,
+      pythonCode: `def my_pow(x: float, n: int) -> float:
+    if n < 0:
+        x = 1.0 / x
+        n = -n
+
+    result = 1.0
+    current_product = x
+
+    while n > 0:
+        if n % 2 == 1:
+            result *= current_product
+        current_product *= current_product
+        n //= 2
+
+    return result`,
       complexity: {
         time: 'O(log |N|)',
         space: 'O(1)'
@@ -368,6 +475,10 @@ export const mathProblems: LeetCodeProblem[] = [
       '-10^4 <= xi, yi <= 10^4',
       'All the points are unique.'
     ],
+    pitfalls: [
+      'Using floating-point division dy / dx fails due to precision loss on large coordinates and ZeroDivisionError on vertical lines (dx == 0).',
+      'Failing to normalize the sign of (dy, dx) treats (-1, 2) and (1, -2) as distinct slopes, and forgetting + 1 omits the anchor point itself.'
+    ],
     bruteForce: {
       name: 'All Triplets Collinearity Check',
       code: `function maxPointsBrute(points: number[][]): number {
@@ -389,6 +500,22 @@ export const mathProblems: LeetCodeProblem[] = [
   }
   return maxP;
 }`,
+      pythonCode: `def max_points_brute(points: list[list[int]]) -> int:
+    n = len(points)
+    if n <= 2:
+        return n
+    max_p = 2
+    for i in range(n):
+        x1, y1 = points[i]
+        for j in range(i + 1, n):
+            x2, y2 = points[j]
+            count = 2
+            for k in range(j + 1, n):
+                x3, y3 = points[k]
+                if (y2 - y1) * (x3 - x1) == (y3 - y1) * (x2 - x1):
+                    count += 1
+            max_p = max(max_p, count)
+    return max_p`,
       complexity: {
         time: 'O(N^3)',
         space: 'O(1)'
@@ -437,6 +564,37 @@ export const mathProblems: LeetCodeProblem[] = [
 
   return maxPointsOnLine;
 }`,
+      pythonCode: `import math
+
+
+def max_points(points: list[list[int]]) -> int:
+    n = len(points)
+    if n <= 2:
+        return n
+
+    max_points_on_line = 1
+    for i in range(n):
+        slope_count: dict[tuple[int, int], int] = {}
+        local_max = 0
+        x1, y1 = points[i]
+
+        for j in range(i + 1, n):
+            dx = points[j][0] - x1
+            dy = points[j][1] - y1
+            g = math.gcd(abs(dx), abs(dy))
+            dx //= g
+            dy //= g
+
+            if dx < 0 or (dx == 0 and dy < 0):
+                dx, dy = -dx, -dy
+
+            key = (dy, dx)
+            slope_count[key] = slope_count.get(key, 0) + 1
+            local_max = max(local_max, slope_count[key])
+
+        max_points_on_line = max(max_points_on_line, local_max + 1)
+
+    return max_points_on_line`,
       complexity: {
         time: 'O(N^2 * log(coordinateRange))',
         space: 'O(N)'

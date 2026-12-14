@@ -124,8 +124,8 @@ export default function GlobalSearch({ className = '' }: GlobalSearchProps) {
         aria-label="Search problems and patterns (⌘K)"
       >
         <Search className="w-3.5 h-3.5 text-text-muted group-hover:text-text-primary transition-colors" />
-        <span className="hidden sm:inline font-sans">Search 150 problems, patterns...</span>
-        <span className="sm:hidden font-sans">Search...</span>
+        <span className="hidden 2xl:inline font-sans">Search 150 problems, patterns...</span>
+        <span className="2xl:hidden font-sans">Search...</span>
         <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-text-dim bg-[#1a1a1a] border border-[#333333] rounded">
           <span className="text-[11px]">⌘</span>K
         </kbd>

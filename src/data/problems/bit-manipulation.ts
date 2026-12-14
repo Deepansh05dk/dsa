@@ -24,12 +24,18 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
       'a and b consist only of \'0\' or \'1\' characters.',
       'Each string does not contain leading zeros except for the zero itself.'
     ],
+    pitfalls: [
+      'Stopping the loop when i >= 0 or j >= 0 without checking carry != 0 drops the final leading "1" (e.g., "1" + "1" -> "0").',
+      'Prepending to a string or list in a loop makes the solution O(N^2); append and reverse once at the end.'
+    ],
     bruteForce: {
       name: 'BigInt Binary Conversion',
       code: `function addBinaryBrute(a: string, b: string): string {
   const sum = BigInt('0b' + a) + BigInt('0b' + b);
   return sum.toString(2);
 }`,
+      pythonCode: `def add_binary_brute(a: str, b: str) -> str:
+    return bin(int(a, 2) + int(b, 2))[2:]`,
       complexity: {
         time: 'O(N + M)',
         space: 'O(N + M)'
@@ -61,6 +67,24 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
 
   return result.reverse().join('');
 }`,
+      pythonCode: `def add_binary(a: str, b: str) -> str:
+    i, j = len(a) - 1, len(b) - 1
+    carry = 0
+    result: list[str] = []
+
+    while i >= 0 or j >= 0 or carry:
+        total = carry
+        if i >= 0:
+            total += int(a[i])
+            i -= 1
+        if j >= 0:
+            total += int(b[j])
+            j -= 1
+
+        result.append(str(total % 2))
+        carry = total // 2
+
+    return ''.join(reversed(result))`,
       complexity: {
         time: 'O(max(N, M))',
         space: 'O(max(N, M))'
@@ -89,6 +113,10 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
     constraints: [
       'The input must be a binary string of length 32'
     ],
+    pitfalls: [
+      'Stopping the loop when n == 0 instead of running all 32 iterations fails to shift the reversed bits into the high positions.',
+      'Forgetting zero-padding to 32 bits in string-based solutions drops leading zeros that become trailing zeros.'
+    ],
     bruteForce: {
       name: 'Binary String Manipulation',
       code: `function reverseBitsBrute(n: number): number {
@@ -96,6 +124,8 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
   let rev = bin.split('').reverse().join('');
   return parseInt(rev, 2) >>> 0;
 }`,
+      pythonCode: `def reverse_bits_brute(n: int) -> int:
+    return int(f'{n:032b}'[::-1], 2)`,
       complexity: {
         time: 'O(1)',
         space: 'O(1)'
@@ -112,6 +142,12 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
   }
   return result >>> 0;
 }`,
+      pythonCode: `def reverse_bits(n: int) -> int:
+    result = 0
+    for _ in range(32):
+        result = (result << 1) | (n & 1)
+        n >>= 1
+    return result`,
       complexity: {
         time: 'O(1) (exactly 32 iterations)',
         space: 'O(1)'
@@ -149,6 +185,10 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
     constraints: [
       '1 <= n <= 2^31 - 1'
     ],
+    pitfalls: [
+      'Using while n > 0 on a signed negative integer in Python loops infinitely because two\'s complement sign bits never clear.',
+      'Checking (n & (1 << i)) == 1 instead of != 0 misses set bits at positions i > 0.'
+    ],
     bruteForce: {
       name: 'Check All 32 Bit Positions',
       code: `function hammingWeightBrute(n: number): number {
@@ -158,6 +198,12 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
   }
   return count;
 }`,
+      pythonCode: `def hamming_weight_brute(n: int) -> int:
+    count = 0
+    for i in range(32):
+        if (n & (1 << i)) != 0:
+            count += 1
+    return count`,
       complexity: {
         time: 'O(1) (32 loops)',
         space: 'O(1)'
@@ -174,6 +220,12 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
   }
   return count;
 }`,
+      pythonCode: `def hamming_weight(n: int) -> int:
+    count = 0
+    while n:
+        n &= n - 1
+        count += 1
+    return count`,
       complexity: {
         time: 'O(k) where k is number of 1-bits (at most 32)',
         space: 'O(1)'
@@ -211,6 +263,10 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
       '-3 * 10^4 <= nums[i] <= 3 * 10^4',
       'Each element in the array appears twice except for one element which appears only once.'
     ],
+    pitfalls: [
+      'Using a hash set or sorting violates the required O(1) extra space or O(N) time constraint.',
+      'Initializing result to nums[0] and looping over all nums (including index 0) cancels nums[0] with itself.'
+    ],
     bruteForce: {
       name: 'Hash Set Unpaired Tracking',
       code: `function singleNumberBrute(nums: number[]): number {
@@ -221,6 +277,14 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
   }
   return Array.from(set)[0];
 }`,
+      pythonCode: `def single_number_brute(nums: list[int]) -> int:
+    seen: set[int] = set()
+    for n in nums:
+        if n in seen:
+            seen.remove(n)
+        else:
+            seen.add(n)
+    return next(iter(seen))`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -236,6 +300,11 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
   }
   return result;
 }`,
+      pythonCode: `def single_number(nums: list[int]) -> int:
+    result = 0
+    for num in nums:
+        result ^= num
+    return result`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -269,6 +338,10 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
       '-2^31 <= nums[i] <= 2^31 - 1',
       'Each element in nums appears exactly three times except for one element which appears once.'
     ],
+    pitfalls: [
+      'Updating twos using the old value of ones instead of the newly updated ones breaks the modulo-3 transition table.',
+      'When summing bit counts mod 3 across 32 bits in Python, forgetting signed two\'s complement adjustment (>= 2**31) returns an unsigned value for negative targets.'
+    ],
     bruteForce: {
       name: 'Frequency Hash Map Counter',
       code: `function singleNumberIIBrute(nums: number[]): number {
@@ -277,6 +350,14 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
   for (const [k, v] of counts) if (v === 1) return k;
   return -1;
 }`,
+      pythonCode: `def single_number_ii_brute(nums: list[int]) -> int:
+    counts: dict[int, int] = {}
+    for n in nums:
+        counts[n] = counts.get(n, 0) + 1
+    for k, v in counts.items():
+        if v == 1:
+            return k
+    return -1`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -296,6 +377,15 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
 
   return ones;
 }`,
+      pythonCode: `def single_number_ii(nums: list[int]) -> int:
+    ones = 0
+    twos = 0
+
+    for num in nums:
+        ones = (ones ^ num) & ~twos
+        twos = (twos ^ num) & ~ones
+
+    return ones`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -331,6 +421,10 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
     constraints: [
       '0 <= left <= right <= 2^31 - 1'
     ],
+    pitfalls: [
+      'Iterating from left to right times out on large ranges like [1, 2^31 - 1].',
+      'Forgetting to shift left back by shift_count after finding the common prefix returns the shifted prefix instead of the bitwise AND.'
+    ],
     bruteForce: {
       name: 'Iterative Range Bitwise AND',
       code: `function rangeBitwiseAndBrute(left: number, right: number): number {
@@ -341,6 +435,13 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
   }
   return res;
 }`,
+      pythonCode: `def range_bitwise_and_brute(left: int, right: int) -> int:
+    res = left
+    for i in range(left + 1, right + 1):
+        res &= i
+        if res == 0:
+            break
+    return res`,
       complexity: {
         time: 'O(right - left)',
         space: 'O(1)'
@@ -361,6 +462,13 @@ export const bitManipulationProblems: LeetCodeProblem[] = [
 
   return left << shiftCount;
 }`,
+      pythonCode: `def range_bitwise_and(left: int, right: int) -> int:
+    shift_count = 0
+    while left < right:
+        left >>= 1
+        right >>= 1
+        shift_count += 1
+    return left << shift_count`,
       complexity: {
         time: 'O(1) (at most 32 shifts)',
         space: 'O(1)'

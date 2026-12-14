@@ -8,6 +8,7 @@ export interface Complexity {
 export interface ApproachInfo {
   name: string;
   code: string;
+  pythonCode?: string;
   complexity: Complexity;
   explanation: string;
 }
@@ -16,6 +17,8 @@ export interface OptimalApproachInfo extends ApproachInfo {
   whyOptimalIsPreferred: string;
   patternInvariant: string;
 }
+
+export type SchemaRole = 'anchor' | 'delta';
 
 export interface LeetCodeProblem {
   id: number;
@@ -31,9 +34,21 @@ export interface LeetCodeProblem {
     explanation?: string;
   }>;
   constraints: string[];
+  pitfalls?: string[];
+  schemaRole?: SchemaRole;
+  anchorId?: number;
+  deltaNote?: string;
   bruteForce: ApproachInfo;
   optimal: OptimalApproachInfo;
   defaultInputDescription: string;
+}
+
+export interface PatternTemplate {
+  title: string;
+  whenToUse: string;
+  watchOut: string;
+  python: string;
+  typescript: string;
 }
 
 export interface PatternMeta {
@@ -45,4 +60,5 @@ export interface PatternMeta {
   icon: string;
   problemCount?: number;
   problemIds?: number[];
+  template?: PatternTemplate;
 }

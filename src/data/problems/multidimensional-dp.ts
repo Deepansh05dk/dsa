@@ -26,6 +26,10 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
       'triangle[i].length == triangle[i - 1].length + 1',
       '-10^4 <= triangle[i][j] <= 10^4'
     ],
+    pitfalls: [
+      'Iterating c from right to left (r down to 0) when compressing bottom-up in 1D overwrites dp[c + 1] or reads stale values—must go left to right.',
+      'Mutating triangle[-1] directly without copying (triangle[-1][:]) alters the caller\'s input array.'
+    ],
     bruteForce: {
       name: 'Recursive Top-Down Branching (O(2^N))',
       code: `function minimumTotalBrute(triangle: number[][]): number {
@@ -35,6 +39,13 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
   }
   return dfs(0, 0);
 }`,
+      pythonCode: `def minimum_total_brute(triangle: list[list[int]]) -> int:
+    def dfs(r: int, c: int) -> int:
+        if r == len(triangle) - 1:
+            return triangle[r][c]
+        return triangle[r][c] + min(dfs(r + 1, c), dfs(r + 1, c + 1))
+
+    return dfs(0, 0)`,
       complexity: {
         time: 'O(2^N)',
         space: 'O(N) recursion stack'
@@ -57,6 +68,15 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
 
   return dp[0];
 }`,
+      pythonCode: `def minimum_total(triangle: list[list[int]]) -> int:
+    n = len(triangle)
+    dp = triangle[-1][:]
+
+    for r in range(n - 2, -1, -1):
+        for c in range(r + 1):
+            dp[c] = triangle[r][c] + min(dp[c], dp[c + 1])
+
+    return dp[0]`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(N)'
@@ -92,6 +112,10 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
       '1 <= m, n <= 200',
       '0 <= grid[i][j] <= 200'
     ],
+    pitfalls: [
+      'Initializing dp[0] = grid[0][0] before the row loop and adding grid[r][0] again on r == 0 double-counts the top-left cell.',
+      'Initializing dp with 0 instead of inf causes row 0 cells to take min(0, dp[c - 1]) = 0 instead of accumulating along the first row.'
+    ],
     bruteForce: {
       name: 'Exhaustive Directional DFS',
       code: `function minPathSumBrute(grid: number[][]): number {
@@ -103,6 +127,17 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
   }
   return dfs(0, 0);
 }`,
+      pythonCode: `def min_path_sum_brute(grid: list[list[int]]) -> int:
+    m, n = len(grid), len(grid[0])
+
+    def dfs(r: int, c: int) -> float:
+        if r == m - 1 and c == n - 1:
+            return grid[r][c]
+        if r >= m or c >= n:
+            return float('inf')
+        return grid[r][c] + min(dfs(r + 1, c), dfs(r, c + 1))
+
+    return int(dfs(0, 0))`,
       complexity: {
         time: 'O(2^(M + N))',
         space: 'O(M + N)'
@@ -126,6 +161,17 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
 
   return dp[n - 1];
 }`,
+      pythonCode: `def min_path_sum(grid: list[list[int]]) -> int:
+    m, n = len(grid), len(grid[0])
+    dp = [float('inf')] * n
+    dp[0] = 0
+
+    for r in range(m):
+        dp[0] += grid[r][0]
+        for c in range(1, n):
+            dp[c] = grid[r][c] + min(dp[c], dp[c - 1])
+
+    return int(dp[n - 1])`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(N)'
@@ -161,6 +207,10 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
       '1 <= m, n <= 100',
       'obstacleGrid[i][j] is 0 or 1.'
     ],
+    pitfalls: [
+      'Forgetting to check if the start cell (0, 0) or end cell (m - 1, n - 1) itself is an obstacle (1).',
+      'Using an outer if c > 0 guard without resetting dp[0] = 0 when column 0 has an obstacle leaves unreachable rows with path count 1.'
+    ],
     bruteForce: {
       name: 'DFS Path Enumeration with Obstacle Avoidance',
       code: `function uniquePathsWithObstaclesBrute(grid: number[][]): number {
@@ -172,6 +222,17 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
   }
   return dfs(0, 0);
 }`,
+      pythonCode: `def unique_paths_with_obstacles_brute(grid: list[list[int]]) -> int:
+    m, n = len(grid), len(grid[0])
+
+    def dfs(r: int, c: int) -> int:
+        if r >= m or c >= n or grid[r][c] == 1:
+            return 0
+        if r == m - 1 and c == n - 1:
+            return 1
+        return dfs(r + 1, c) + dfs(r, c + 1)
+
+    return dfs(0, 0)`,
       complexity: {
         time: 'O(2^(M + N))',
         space: 'O(M + N)'
@@ -200,6 +261,22 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
 
   return dp[n - 1];
 }`,
+      pythonCode: `def unique_paths_with_obstacles(obstacle_grid: list[list[int]]) -> int:
+    m, n = len(obstacle_grid), len(obstacle_grid[0])
+    if obstacle_grid[0][0] == 1 or obstacle_grid[m - 1][n - 1] == 1:
+        return 0
+
+    dp = [0] * n
+    dp[0] = 1
+
+    for r in range(m):
+        for c in range(n):
+            if obstacle_grid[r][c] == 1:
+                dp[c] = 0
+            elif c > 0:
+                dp[c] += dp[c - 1]
+
+    return dp[n - 1]`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(N)'
@@ -233,6 +310,10 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
       '1 <= s.length <= 1000',
       's consist of only digits and English letters.'
     ],
+    pitfalls: [
+      'Only expanding odd centers (i, i) misses even-length palindromes such as "bb" in "cbbd".',
+      'Using right - left + 1 after the while loop exits (instead of inside the loop) includes the mismatched outer characters, adding 2 to the true length.'
+    ],
     bruteForce: {
       name: 'All Substrings Palindrome Test',
       code: `function longestPalindromeBrute(s: string): string {
@@ -250,6 +331,23 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
   }
   return best;
 }`,
+      pythonCode: `def longest_palindrome_brute(s: str) -> str:
+    def is_pal(sub: str) -> bool:
+        l, r = 0, len(sub) - 1
+        while l < r:
+            if sub[l] != sub[r]:
+                return False
+            l += 1
+            r -= 1
+        return True
+
+    best = ''
+    for i in range(len(s)):
+        for j in range(i, len(s)):
+            sub = s[i:j + 1]
+            if len(sub) > len(best) and is_pal(sub):
+                best = sub
+    return best`,
       complexity: {
         time: 'O(N^3)',
         space: 'O(1)'
@@ -283,6 +381,28 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
 
   return s.substring(start, start + maxLen);
 }`,
+      pythonCode: `def longest_palindrome(s: str) -> str:
+    if len(s) <= 1:
+        return s
+
+    start = 0
+    max_len = 1
+
+    def expand(left: int, right: int) -> None:
+        nonlocal start, max_len
+        while left >= 0 and right < len(s) and s[left] == s[right]:
+            current_len = right - left + 1
+            if current_len > max_len:
+                max_len = current_len
+                start = left
+            left -= 1
+            right += 1
+
+    for i in range(len(s)):
+        expand(i, i)
+        expand(i, i + 1)
+
+    return s[start:start + max_len]`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(1)'
@@ -320,6 +440,10 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
       '0 <= s3.length <= 200',
       's1, s2, and s3 consist of lowercase English letters.'
     ],
+    pitfalls: [
+      'Skipping the len(s1) + len(s2) != len(s3) length check leads to out-of-bounds indexing or false positives on prefixes.',
+      'Forgetting to update dp[0] = dp[0] and s1[i - 1] == s3[i - 1] at the start of each outer row iteration.'
+    ],
     bruteForce: {
       name: 'Dual Pointer Recursive Branching',
       code: `function isInterleaveBrute(s1: string, s2: string, s3: string): boolean {
@@ -333,6 +457,20 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
   }
   return check(0, 0, 0);
 }`,
+      pythonCode: `def is_interleave_brute(s1: str, s2: str, s3: str) -> bool:
+    if len(s1) + len(s2) != len(s3):
+        return False
+
+    def check(i: int, j: int, k: int) -> bool:
+        if k == len(s3):
+            return True
+        if i < len(s1) and s1[i] == s3[k] and check(i + 1, j, k + 1):
+            return True
+        if j < len(s2) and s2[j] == s3[k] and check(i, j + 1, k + 1):
+            return True
+        return False
+
+    return check(0, 0, 0)`,
       complexity: {
         time: 'O(2^(N + M))',
         space: 'O(N + M)'
@@ -363,6 +501,24 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
 
   return dp[s2.length];
 }`,
+      pythonCode: `def is_interleave(s1: str, s2: str, s3: str) -> bool:
+    if len(s1) + len(s2) != len(s3):
+        return False
+
+    dp = [False] * (len(s2) + 1)
+    dp[0] = True
+
+    for j in range(1, len(s2) + 1):
+        dp[j] = dp[j - 1] and s2[j - 1] == s3[j - 1]
+
+    for i in range(1, len(s1) + 1):
+        dp[0] = dp[0] and s1[i - 1] == s3[i - 1]
+        for j in range(1, len(s2) + 1):
+            match_s1 = dp[j] and s1[i - 1] == s3[i + j - 1]
+            match_s2 = dp[j - 1] and s2[j - 1] == s3[i + j - 1]
+            dp[j] = match_s1 or match_s2
+
+    return dp[len(s2)]`,
       complexity: {
         time: 'O(N * M)',
         space: 'O(M)'
@@ -396,6 +552,10 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
       '0 <= word1.length, word2.length <= 500',
       'word1 and word2 consist of lowercase English letters.'
     ],
+    pitfalls: [
+      'Forgetting base-case row/column initialization (dp[0][j] = j and next_dp[0] = i) breaks edits against an empty prefix.',
+      'Reusing a single 1D dp array without tracking the previous diagonal dp[j - 1] overwrites the replace transition.'
+    ],
     bruteForce: {
       name: 'Levenshtein Unmemoized Recursion',
       code: `function minDistanceBrute(w1: string, w2: string): number {
@@ -411,6 +571,21 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
   }
   return dfs(w1.length, w2.length);
 }`,
+      pythonCode: `def min_distance_brute(w1: str, w2: str) -> int:
+    def dfs(i: int, j: int) -> int:
+        if i == 0:
+            return j
+        if j == 0:
+            return i
+        if w1[i - 1] == w2[j - 1]:
+            return dfs(i - 1, j - 1)
+        return 1 + min(
+            dfs(i - 1, j),
+            dfs(i, j - 1),
+            dfs(i - 1, j - 1),
+        )
+
+    return dfs(len(w1), len(w2))`,
       complexity: {
         time: 'O(3^(N + M))',
         space: 'O(N + M)'
@@ -444,6 +619,21 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
 
   return dp[n];
 }`,
+      pythonCode: `def min_distance(word1: str, word2: str) -> int:
+    m, n = len(word1), len(word2)
+    dp = list(range(n + 1))
+
+    for i in range(1, m + 1):
+        next_dp = [0] * (n + 1)
+        next_dp[0] = i
+        for j in range(1, n + 1):
+            if word1[i - 1] == word2[j - 1]:
+                next_dp[j] = dp[j - 1]
+            else:
+                next_dp[j] = 1 + min(dp[j], next_dp[j - 1], dp[j - 1])
+        dp = next_dp
+
+    return dp[n]`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(N)'
@@ -482,6 +672,10 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
       '1 <= prices.length <= 10^5',
       '0 <= prices[i] <= 10^5'
     ],
+    pitfalls: [
+      'Initializing buy1 and buy2 to 0 instead of -inf prevents buying when prices are 0 or causes positive-only bias.',
+      'Assuming at most 2 transactions means taking the sum of the two largest upward swings rather than allowing a combined trade across a dip.'
+    ],
     bruteForce: {
       name: 'Partition Day Splitting Scan (O(N^2))',
       code: `function maxProfitIIIBrute(prices: number[]): number {
@@ -499,6 +693,19 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
   }
   return maxP;
 }`,
+      pythonCode: `def max_profit_iii_brute(prices: list[int]) -> int:
+    def one_tx(l: int, r: int) -> int:
+        min_p = float('inf')
+        max_p = 0
+        for i in range(l, r + 1):
+            min_p = min(min_p, prices[i])
+            max_p = max(max_p, prices[i] - int(min_p))
+        return max_p
+
+    max_p = one_tx(0, len(prices) - 1)
+    for split in range(1, len(prices) - 1):
+        max_p = max(max_p, one_tx(0, split) + one_tx(split + 1, len(prices) - 1))
+    return max_p`,
       complexity: {
         time: 'O(N^2)',
         space: 'O(1)'
@@ -522,6 +729,19 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
 
   return sell2;
 }`,
+      pythonCode: `def max_profit_iii(prices: list[int]) -> int:
+    buy1 = float('-inf')
+    sell1 = 0
+    buy2 = float('-inf')
+    sell2 = 0
+
+    for price in prices:
+        buy1 = max(buy1, -price)
+        sell1 = max(sell1, buy1 + price)
+        buy2 = max(buy2, sell1 - price)
+        sell2 = max(sell2, buy2 + price)
+
+    return int(sell2)`,
       complexity: {
         time: 'O(N)',
         space: 'O(1)'
@@ -557,6 +777,10 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
       '1 <= prices.length <= 1000',
       '0 <= prices[i] <= 1000'
     ],
+    pitfalls: [
+      'Forgetting the k >= n // 2 greedy shortcut wastes O(k * N) time and memory when k is large relative to prices.',
+      'Not guarding k == 0 or len(prices) <= 1 returns 0 only if sell[0] is properly initialized, or fails when accessing buy[1].'
+    ],
     bruteForce: {
       name: 'Unconstrained Recursion with Transaction Counter',
       code: `function maxProfitIVBrute(k: number, prices: number[]): number {
@@ -573,6 +797,18 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
   }
   return dfs(0, k, false);
 }`,
+      pythonCode: `def max_profit_iv_brute(k: int, prices: list[int]) -> int:
+    def dfs(day: int, tx_left: int, holding: bool) -> int:
+        if day >= len(prices) or tx_left == 0:
+            return 0
+        skip = dfs(day + 1, tx_left, holding)
+        if holding:
+            sell = prices[day] + dfs(day + 1, tx_left - 1, False)
+            return max(skip, sell)
+        buy = -prices[day] + dfs(day + 1, tx_left, True)
+        return max(skip, buy)
+
+    return dfs(0, k, False)`,
       complexity: {
         time: 'O(2^N)',
         space: 'O(N)'
@@ -608,6 +844,23 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
 
   return sell[k];
 }`,
+      pythonCode: `def max_profit_iv(k: int, prices: list[int]) -> int:
+    n = len(prices)
+    if n <= 1 or k == 0:
+        return 0
+
+    if k >= n // 2:
+        return sum(max(0, prices[i] - prices[i - 1]) for i in range(1, n))
+
+    buy = [float('-inf')] * (k + 1)
+    sell = [0] * (k + 1)
+
+    for price in prices:
+        for j in range(1, k + 1):
+            buy[j] = max(buy[j], sell[j - 1] - price)
+            sell[j] = max(sell[j], buy[j] + price)
+
+    return int(sell[k])`,
       complexity: {
         time: 'O(k * N)',
         space: 'O(k)'
@@ -646,6 +899,10 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
       '1 <= m, n <= 300',
       'matrix[i][j] is \'0\' or \'1\'.'
     ],
+    pitfalls: [
+      'Returning max_side instead of max_side * max_side returns the side length rather than the square area.',
+      'Checking matrix[r - 1][c - 1] == 1 instead of "1" (string vs int) fails because the input grid holds character strings.'
+    ],
     bruteForce: {
       name: 'Check Every Square by Expanding Size',
       code: `function maximalSquareBrute(matrix: string[][]): number {
@@ -671,6 +928,25 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
   }
   return maxSide * maxSide;
 }`,
+      pythonCode: `def maximal_square_brute(matrix: list[list[str]]) -> int:
+    m, n = len(matrix), len(matrix[0])
+    max_side = 0
+
+    for r in range(m):
+        for c in range(n):
+            if matrix[r][c] == '1':
+                side = 1
+                valid = True
+                while r + side < m and c + side < n and valid:
+                    for k in range(side + 1):
+                        if matrix[r + side][c + k] != '1' or matrix[r + k][c + side] != '1':
+                            valid = False
+                            break
+                    if valid:
+                        side += 1
+                max_side = max(max_side, side)
+
+    return max_side * max_side`,
       complexity: {
         time: 'O(M * N * min(M, N)^2)',
         space: 'O(1)'
@@ -696,6 +972,18 @@ export const multidimensionalDpProblems: LeetCodeProblem[] = [
 
   return maxSide * maxSide;
 }`,
+      pythonCode: `def maximal_square(matrix: list[list[str]]) -> int:
+    m, n = len(matrix), len(matrix[0])
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    max_side = 0
+
+    for r in range(1, m + 1):
+        for c in range(1, n + 1):
+            if matrix[r - 1][c - 1] == '1':
+                dp[r][c] = 1 + min(dp[r - 1][c], dp[r][c - 1], dp[r - 1][c - 1])
+                max_side = max(max_side, dp[r][c])
+
+    return max_side * max_side`,
       complexity: {
         time: 'O(M * N)',
         space: 'O(M * N)'

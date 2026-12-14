@@ -27,6 +27,11 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [0, 100].',
       '-100 <= Node.val <= 100'
     ],
+    pitfalls: [
+      'Assuming the rightmost visible node always follows root.right misses deeper left-subtree nodes when the right subtree is shorter.',
+      'Forgetting to handle an empty tree (root is None) causes AttributeError when accessing node attributes.',
+      'Using live queue length inside the level loop instead of a snapshotted level_size mixes nodes from consecutive levels.'
+    ],
     bruteForce: {
       name: 'Full Level Order Traversal with Last Element Extraction',
       code: `function rightSideViewBrute(root: any): number[] {
@@ -42,6 +47,23 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
   }
   return levels.map(lvl => lvl[lvl.length - 1]);
 }`,
+      pythonCode: `from collections import deque
+
+def right_side_view_brute(root) -> list[int]:
+    if not root:
+        return []
+    levels = []
+    queue = deque([(root, 0)])
+    while queue:
+        node, level = queue.popleft()
+        if level == len(levels):
+            levels.append([])
+        levels[level].append(node.val)
+        if node.left:
+            queue.append((node.left, level + 1))
+        if node.right:
+            queue.append((node.right, level + 1))
+    return [lvl[-1] for lvl in levels]`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -69,6 +91,26 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
 
   return result;
 }`,
+      pythonCode: `from collections import deque
+
+def right_side_view(root) -> list[int]:
+    if not root:
+        return []
+    result = []
+    queue = deque([root])
+
+    while queue:
+        level_size = len(queue)
+        for i in range(level_size):
+            node = queue.popleft()
+            if i == level_size - 1:
+                result.append(node.val)
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+
+    return result`,
       complexity: {
         time: 'O(N)',
         space: 'O(D) where D is tree diameter'
@@ -102,6 +144,10 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [1, 10^4].',
       '-2^31 <= Node.val <= 2^31 - 1'
     ],
+    pitfalls: [
+      'Using floor division (//) instead of float division (/) truncates decimal level averages.',
+      'Dividing by len(queue) after the level loop instead of the snapshotted level_size uses the next level\'s node count.'
+    ],
     bruteForce: {
       name: 'Recursive DFS Matrix Accumulation',
       code: `function averageOfLevelsBrute(root: any): number[] {
@@ -117,6 +163,23 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
   dfs(root, 0);
   return sums.map((s, i) => s / counts[i]);
 }`,
+      pythonCode: `def average_of_levels_brute(root) -> list[float]:
+    sums = []
+    counts = []
+
+    def dfs(node, level: int) -> None:
+        if not node:
+            return
+        if level == len(sums):
+            sums.append(0)
+            counts.append(0)
+        sums[level] += node.val
+        counts[level] += 1
+        dfs(node.left, level + 1)
+        dfs(node.right, level + 1)
+
+    dfs(root, 0)
+    return [s / c for s, c in zip(sums, counts)]`,
       complexity: {
         time: 'O(N)',
         space: 'O(H)'
@@ -146,6 +209,29 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
 
   return result;
 }`,
+      pythonCode: `from collections import deque
+
+def average_of_levels(root) -> list[float]:
+    if not root:
+        return []
+    result = []
+    queue = deque([root])
+
+    while queue:
+        level_size = len(queue)
+        level_sum = 0
+
+        for _ in range(level_size):
+            node = queue.popleft()
+            level_sum += node.val
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+
+        result.append(level_sum / level_size)
+
+    return result`,
       complexity: {
         time: 'O(N)',
         space: 'O(M) where M is maximum tree width'
@@ -182,6 +268,10 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [0, 2000].',
       '-1000 <= Node.val <= 1000'
     ],
+    pitfalls: [
+      'Appending None children to the queue without null-guards creates empty trailing levels or AttributeError on None.val.',
+      'Returning [[]] instead of [] when root is None fails the empty-tree edge case.'
+    ],
     bruteForce: {
       name: 'Depth-Bounded Tree Traversal Queries',
       code: `function levelOrderBrute(root: any): number[][] {
@@ -204,6 +294,28 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
   }
   return res;
 }`,
+      pythonCode: `def level_order_brute(root) -> list[list[int]]:
+    def get_depth(node) -> int:
+        if not node:
+            return 0
+        return 1 + max(get_depth(node.left), get_depth(node.right))
+
+    def get_level_nodes(node, target: int, current: int, acc: list[int]) -> None:
+        if not node:
+            return
+        if current == target:
+            acc.append(node.val)
+            return
+        get_level_nodes(node.left, target, current + 1, acc)
+        get_level_nodes(node.right, target, current + 1, acc)
+
+    h = get_depth(root)
+    res = []
+    for d in range(1, h + 1):
+        level = []
+        get_level_nodes(root, d, 1, level)
+        res.append(level)
+    return res`,
       complexity: {
         time: 'O(N * H)',
         space: 'O(H)'
@@ -233,6 +345,29 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
 
   return result;
 }`,
+      pythonCode: `from collections import deque
+
+def level_order(root) -> list[list[int]]:
+    if not root:
+        return []
+    result = []
+    queue = deque([root])
+
+    while queue:
+        level_size = len(queue)
+        current_level = []
+
+        for _ in range(level_size):
+            node = queue.popleft()
+            current_level.append(node.val)
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+
+        result.append(current_level)
+
+    return result`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -269,6 +404,10 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
       'The number of nodes in the tree is in the range [0, 2000].',
       '-1000 <= Node.val <= 1000'
     ],
+    pitfalls: [
+      'Reversing the child enqueue order in the BFS queue instead of the output list scrambles the traversal order of subsequent levels.',
+      'Forgetting to toggle the left_to_right flag after each level leaves consecutive levels ordered in the same direction.'
+    ],
     bruteForce: {
       name: 'Standard BFS with Post-Processing Array Reversal',
       code: `function zigzagLevelOrderBrute(root: any): number[][] {
@@ -291,6 +430,26 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
   }
   return res;
 }`,
+      pythonCode: `from collections import deque
+
+def zigzag_level_order_brute(root) -> list[list[int]]:
+    if not root:
+        return []
+    res = []
+    q = deque([root])
+    while q:
+        lvl = []
+        for _ in range(len(q)):
+            n = q.popleft()
+            lvl.append(n.val)
+            if n.left:
+                q.append(n.left)
+            if n.right:
+                q.append(n.right)
+        res.append(lvl)
+    for i in range(1, len(res), 2):
+        res[i].reverse()
+    return res`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
@@ -324,6 +483,33 @@ export const binaryTreeBfsProblems: LeetCodeProblem[] = [
 
   return result;
 }`,
+      pythonCode: `from collections import deque
+
+def zigzag_level_order(root) -> list[list[int]]:
+    if not root:
+        return []
+    result = []
+    queue = deque([root])
+    left_to_right = True
+
+    while queue:
+        level_size = len(queue)
+        current_level = [0] * level_size
+
+        for i in range(level_size):
+            node = queue.popleft()
+            index = i if left_to_right else level_size - 1 - i
+            current_level[index] = node.val
+
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+
+        result.append(current_level)
+        left_to_right = not left_to_right
+
+    return result`,
       complexity: {
         time: 'O(N)',
         space: 'O(N)'
